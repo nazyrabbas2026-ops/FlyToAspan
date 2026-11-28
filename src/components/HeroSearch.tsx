@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Plane,
   Building2,
-  CarTaxiFront,
   ArrowRight,
   ArrowLeftRight,
   PlaneTakeoff,
@@ -32,7 +31,6 @@ import {
   HotelSearchQuery,
   LangCode,
   SearchTab,
-  TransferSearchQuery,
 } from '../types';
 
 interface HeroSearchProps {
@@ -43,11 +41,10 @@ interface HeroSearchProps {
   onFlightQueryChange: (next: FlightSearchQuery) => void;
   onSearchFlight: (q: FlightSearchQuery) => void;
   onSearchHotel: (q: HotelSearchQuery) => void;
-  onSearchTransfer: (q: TransferSearchQuery) => void;
   onSearchTour?: () => void;
 }
 
-type CalendarField = 'depart' | 'return' | 'hotelIn' | 'hotelOut' | 'trDate';
+type CalendarField = 'depart' | 'return' | 'hotelIn' | 'hotelOut';
 
 function getMonthCells(year: number, month: number) {
   const first = new Date(year, month, 1);
@@ -64,8 +61,6 @@ const PROMO_IMAGES: Record<SearchTab, string> = {
     'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1000&q=85',
   hotel:
     'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=900&q=85',
-  transfer:
-    'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=900&q=85',
   tour:
     '/images/almaty.jpg',
 };
@@ -95,7 +90,6 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   onFlightQueryChange,
   onSearchFlight,
   onSearchHotel,
-  onSearchTransfer,
   onSearchTour,
 }) => {
   const t = TRANSLATIONS[lang].hero;
@@ -126,15 +120,6 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     destination: 'Bodrum, Muğla',
     checkIn: addCalendarDays(todayIso, 5),
     checkOut: addCalendarDays(todayIso, 7),
-    adults: 2,
-    children: 0,
-  });
-
-  const [transferQuery, setTransferQuery] = useState<TransferSearchQuery>({
-    from: 'İstanbul Havalimanı (IST)',
-    to: 'Taksim / Beşiktaş Otel',
-    date: addCalendarDays(todayIso, 15),
-    time: '14:30',
     adults: 2,
     children: 0,
   });
@@ -223,10 +208,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
       flight2: string;
       hotel1: string;
       hotel2: string;
-      transfer1: string;
-      transfer2: string;
       hotelChip: string;
-      transferChip: string;
       routeSub: (airport: string) => string;
     }
   > = {
@@ -235,10 +217,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
       flight2: 'Anında bilet',
       hotel1: '5.000+ otel',
       hotel2: 'Gerçek fiyat',
-      transfer1: 'Özel VIP',
-      transfer2: 'Sabit fiyat',
       hotelChip: '★ 5 Yıldız',
-      transferChip: 'VIP Mercedes',
       routeSub: (airport) => `${airport} direkt & aktarmalı en uygun uçuşlar.`,
     },
     EN: {
@@ -246,10 +225,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
       flight2: 'Instant booking',
       hotel1: '5,000+ hotels',
       hotel2: 'Transparent rates',
-      transfer1: 'Private VIP',
-      transfer2: 'Fixed fare',
       hotelChip: '★ 5 Stars',
-      transferChip: 'VIP Mercedes',
       routeSub: (airport) => `Best direct & connecting flights to ${airport}.`,
     },
     RU: {
@@ -257,10 +233,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
       flight2: 'Быстрый подбор',
       hotel1: '5 000+ отелей',
       hotel2: 'Честная цена',
-      transfer1: 'Частный VIP',
-      transfer2: 'Фикс. тариф',
       hotelChip: '★ 5 звёзд',
-      transferChip: 'VIP Mercedes',
       routeSub: (airport) => `Лучшие прямые и стыковочные рейсы: ${airport}.`,
     },
     KK: {
@@ -268,10 +241,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
       flight2: 'Жылдам іздеу',
       hotel1: '5 000+ қонақүй',
       hotel2: 'Ашық баға',
-      transfer1: 'Жеке VIP',
-      transfer2: 'Тұрақты баға',
       hotelChip: '★ 5 жұлдыз',
-      transferChip: 'VIP Mercedes',
       routeSub: (airport) => `${airport} бағытындағы ең тиімді тікелей және ауыспалы рейстер.`,
     },
   };
@@ -282,14 +252,12 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
       ? { stat1: pm.flight1, stat2: pm.flight2, title: t.flightPromoTitle, sub: t.flightPromoSub }
       : activeTab === 'hotel'
         ? { stat1: pm.hotel1, stat2: pm.hotel2, title: t.hotelPromoTitle, sub: t.hotelPromoSub }
-        : activeTab === 'tour'
-          ? {
+        : {
               stat1: lang === 'EN' ? '4 Countries' : lang === 'RU' ? '4 страны' : lang === 'KK' ? '4 ел' : '4 Ülke · 12+ Rota',
               stat2: lang === 'EN' ? 'All-Inclusive' : lang === 'RU' ? 'Всё включено' : lang === 'KK' ? 'Барлығы кіреді' : 'Uçak + Otel Dahil',
               title: lang === 'EN' ? 'Curated Cultural & Holiday Tours' : lang === 'RU' ? 'Авторские туры и отдых' : lang === 'KK' ? 'Мәдени және демалыс турлары' : 'Seçkin Kültür & Tatil Turları',
               sub: lang === 'EN' ? 'Almaty, Cappadocia, Antalya & Visa-Free Balkans with Turkish guides.' : lang === 'RU' ? 'Алматы, Каппадокия, Анталья и безвизовые Балканы.' : lang === 'KK' ? 'Алматы, Каппадокия, Анталья және визасыз Балқан турлары.' : 'Almatı, Kapadokya, Antalya ve vizesiz Balkanlarda her şey dahil paketler.',
-            }
-          : { stat1: pm.transfer1, stat2: pm.transfer2, title: t.transferPromoTitle, sub: t.transferPromoSub };
+          };
 
   const handleSwapFlight = () => {
     setUserChangedDest(true);
@@ -298,10 +266,6 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
       fromCode: flightQuery.toCode,
       toCode: flightQuery.fromCode,
     });
-  };
-
-  const handleSwapTransfer = () => {
-    setTransferQuery((prev) => ({ ...prev, from: prev.to, to: prev.from }));
   };
 
   const shiftMonth = (delta: number) => {
@@ -334,7 +298,6 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     flight: flightQuery.departDate < todayIso ||
       (flightQuery.tripType === 'roundtrip' && flightQuery.returnDate < minReturnDate),
     hotel: hotelQuery.checkIn < todayIso || hotelQuery.checkOut < minHotelOut,
-    transfer: transferQuery.date < todayIso,
     tour: false,
   };
   const searchError = activeTab === 'flight' && flightQuery.fromCode === flightQuery.toCode
@@ -368,8 +331,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
       }
       onSearchFlight(flightQuery);
     } else if (activeTab === 'hotel') onSearchHotel(hotelQuery);
-    else if (activeTab === 'tour') onSearchTour?.();
-    else onSearchTransfer(transferQuery);
+    else onSearchTour?.();
   };
 
   const selectDate = (iso: string) => {
@@ -388,9 +350,6 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
       showCalendar('hotelOut', checkOut, minOut);
     } else if (openPop === 'hotelOut') {
       setHotelQuery((prev) => ({ ...prev, checkOut: iso }));
-      setOpenPop(null);
-    } else if (openPop === 'trDate') {
-      setTransferQuery((prev) => ({ ...prev, date: iso }));
       setOpenPop(null);
     }
   };
@@ -588,19 +547,6 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
               >
                 <Compass size={17} />
                 <span>{lang === 'EN' ? 'Package Tours' : lang === 'RU' ? 'Пакетные туры' : lang === 'KK' ? 'Тур пакеттері' : 'Paket Turlar'}</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'transfer'}
-                className={`u4-tab-btn ${activeTab === 'transfer' ? 'active' : ''}`}
-                onClick={() => {
-                  onTabChange('transfer');
-                  setOpenPop(null);
-                }}
-              >
-                <CarTaxiFront size={17} />
-                <span>{t.tabTransfer}</span>
               </button>
             </div>
 
@@ -1192,159 +1138,6 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
               </div>
             )}
 
-            {/* ================= TRANSFER FORM ================= */}
-            {activeTab === 'transfer' && (
-              <div className="u4-form-stack">
-                <div className="u4-row-route">
-                  <div className="u4-field">
-                    <span className="u4-label">
-                      <MapPin size={13} />
-                      {t.from}
-                    </span>
-                    <input
-                      id="transfer-from"
-                      name="transferFrom"
-                      className="u4-input"
-                      value={transferQuery.from}
-                      placeholder={t.airportOrHotel}
-                      onChange={(e) =>
-                        setTransferQuery((prev) => ({ ...prev, from: e.target.value }))
-                      }
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    className="u4-swap-btn"
-                    onClick={handleSwapTransfer}
-                    aria-label="Swap transfer route"
-                  >
-                    <ArrowLeftRight size={17} />
-                  </button>
-
-                  <div className="u4-field">
-                    <span className="u4-label">
-                      <MapPin size={13} />
-                      {t.to}
-                    </span>
-                    <input
-                      id="transfer-to"
-                      name="transferTo"
-                      className="u4-input"
-                      value={transferQuery.to}
-                      placeholder={t.airportOrHotel}
-                      onChange={(e) =>
-                        setTransferQuery((prev) => ({ ...prev, to: e.target.value }))
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div className="u4-row-4">
-                  <div className="u4-field-wrap">
-                    <button
-                      type="button"
-                      className={`u4-field u4-date-field ${openPop === 'trDate' ? 'focused' : ''}`}
-                      aria-expanded={openPop === 'trDate'}
-                      onClick={() => toggleCalendar('trDate', transferQuery.date)}
-                    >
-                      <span className="u4-label">
-                        <Calendar size={13} />
-                        {t.date}
-                      </span>
-                      <span className="u4-value-text">{formatDateLocal(transferQuery.date)}</span>
-                    </button>
-                    {renderCalendarPopover(
-                      t.date,
-                      transferQuery.date,
-                      todayIso,
-                      openPop === 'trDate'
-                    )}
-                  </div>
-
-                  <div className="u4-field">
-                    <span className="u4-label">
-                      <Clock size={13} />
-                      {t.time}
-                    </span>
-                    <input
-                      id="transfer-time"
-                      name="transferTime"
-                      type="time"
-                      className="u4-input"
-                      value={transferQuery.time}
-                      onChange={(e) =>
-                        setTransferQuery((prev) => ({ ...prev, time: e.target.value }))
-                      }
-                    />
-                  </div>
-
-                  <div className="u4-field">
-                    <span className="u4-label">
-                      <Users size={13} />
-                      {t.adults}
-                    </span>
-                    <div className="u4-inline-stepper">
-                      <button
-                        type="button"
-                        className="u4-step-btn"
-                        disabled={transferQuery.adults <= 1}
-                        onClick={() =>
-                          setTransferQuery((p) => ({ ...p, adults: Math.max(1, p.adults - 1) }))
-                        }
-                      >
-                        −
-                      </button>
-                      <span className="u4-value-text">
-                        {transferQuery.adults} {t.adultUnit}
-                      </span>
-                      <button
-                        type="button"
-                        className="u4-step-btn"
-                        onClick={() => setTransferQuery((p) => ({ ...p, adults: p.adults + 1 }))}
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="u4-field">
-                    <span className="u4-label">
-                      <Users size={13} />
-                      {t.children}
-                    </span>
-                    <div className="u4-inline-stepper">
-                      <button
-                        type="button"
-                        className="u4-step-btn"
-                        disabled={transferQuery.children <= 0}
-                        onClick={() =>
-                          setTransferQuery((p) => ({
-                            ...p,
-                            children: Math.max(0, p.children - 1),
-                          }))
-                        }
-                      >
-                        −
-                      </button>
-                      <span className="u4-value-text">
-                        {transferQuery.children} {t.childUnit}
-                      </span>
-                      <button
-                        type="button"
-                        className="u4-step-btn"
-                        onClick={() =>
-                          setTransferQuery((p) => ({ ...p, children: p.children + 1 }))
-                        }
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {activeTab === 'flight' && recentSearches.length > 0 && (
               <div className="recent-searches-row">
                 <span className="recent-searches-lbl">
@@ -1403,9 +1196,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                     ? t.searchFlight
                     : activeTab === 'hotel'
                       ? t.searchHotel
-                      : activeTab === 'tour'
-                        ? (lang === 'EN' ? 'Explore Tours' : lang === 'RU' ? 'Смотреть туры' : lang === 'KK' ? 'Турларды көру' : 'Tur Paketlerini İncele')
-                        : t.searchTransfer}
+                      : (lang === 'EN' ? 'Explore Tours' : lang === 'RU' ? 'Смотреть туры' : lang === 'KK' ? 'Турларды көру' : 'Tur Paketlerini İncele')}
                 </span>
               </button>
             </div>
@@ -1439,10 +1230,8 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                   </>
                 ) : activeTab === 'hotel' ? (
                   <>{pm.hotelChip}</>
-                ) : activeTab === 'tour' ? (
-                  <>{lang === 'EN' ? '★ Guided Tours' : lang === 'RU' ? '★ Авторские туры' : lang === 'KK' ? '★ Таңдаулы турлар' : '★ Seçkin Turlar'}</>
                 ) : (
-                  <>{pm.transferChip}</>
+                  <>{lang === 'EN' ? '★ Guided Tours' : lang === 'RU' ? '★ Авторские туры' : lang === 'KK' ? '★ Таңдаулы турлар' : '★ Seçkin Turlar'}</>
                 )}
               </span>
             </div>
@@ -1454,10 +1243,8 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                     <Plane size={12} />
                   ) : activeTab === 'hotel' ? (
                     <Building2 size={12} />
-                  ) : activeTab === 'tour' ? (
-                    <Compass size={12} />
                   ) : (
-                    <CarTaxiFront size={12} />
+                    <Compass size={12} />
                   )}
                   {promoContent.stat1}
                 </span>

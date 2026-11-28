@@ -4,7 +4,7 @@ import { HeroSearch } from './components/HeroSearch';
 import { HomeSections } from './components/HomeSections';
 import { Footer } from './components/Footer';
 import { FlightResultsPage } from './components/FlightResultsPage';
-import { HotelResultsPage, TransferResultsPage } from './components/HotelTransferResults';
+import { HotelResultsPage } from './components/HotelTransferResults';
 import {
   BookingOpsPage,
   CampaignsPage,
@@ -24,9 +24,7 @@ import {
   hrefForPage,
   parseFlightSearch,
   parseHotelSearch,
-  parseTransferSearch,
   readSiteRoute,
-  transferSearchHref,
 } from './data/routes';
 import { trackAnalyticsEvent } from './utils/analytics';
 
@@ -53,7 +51,6 @@ import {
   LegalDocKey,
   PageView,
   SearchTab,
-  TransferSearchQuery,
   UserProfile,
 } from './types';
 
@@ -228,8 +225,8 @@ export const App: React.FC = () => {
   useEffect(() => {
     document.documentElement.lang = lang === 'KK' ? 'kk' : lang.toLowerCase();
     const titles: Record<LangCode, string> = {
-      TR: 'FlyToAspan — Uçak Bileti, Otel, Transfer ve Paket Turlar',
-      EN: 'FlyToAspan — Flights, Hotels, Transfers & Tour Packages',
+      TR: 'FlyToAspan — Uçak Bileti, Otel ve Paket Turlar',
+      EN: 'FlyToAspan — Flights, Hotels & Tour Packages',
       RU: 'FlyToAspan — Авиабилеты, Отели, Трансферы и Туры',
       KK: 'FlyToAspan — Әуе билеттері, Қонақүйлер, Трансфер және Турлар',
     };
@@ -291,17 +288,6 @@ export const App: React.FC = () => {
     })
   );
 
-  const [transferQuery, setTransferQuery] = useState<TransferSearchQuery>(() =>
-    parseTransferSearch(window.location.search, {
-      from: 'İstanbul Havalimanı (IST)',
-      to: 'Taksim / Şişli',
-      date: addCalendarDays(initialDate, 15),
-      time: '14:30',
-      adults: 2,
-      children: 0,
-    })
-  );
-
   useEffect(() => {
     trackAnalyticsEvent('page_view', { page: window.location.pathname });
   }, [page]);
@@ -327,18 +313,6 @@ export const App: React.FC = () => {
     trackAnalyticsEvent('search', { page: '/otel-ara', productType: 'Otel' });
     setNotice('');
     updatePage('hotel-results');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const openTransferSearch = (q: TransferSearchQuery) => {
-    setTransferQuery(q);
-    const targetHref = transferSearchHref(q);
-    if (window.location.pathname + window.location.search !== targetHref) {
-      window.history.pushState(null, '', targetHref);
-    }
-    trackAnalyticsEvent('search', { page: '/transfer-ara', productType: 'Transfer' });
-    setNotice('');
-    updatePage('transfer-results');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -593,7 +567,6 @@ export const App: React.FC = () => {
               onFlightQueryChange={setFlightQuery}
               onSearchFlight={openFlightSearch}
               onSearchHotel={openHotelSearch}
-              onSearchTransfer={openTransferSearch}
               onSearchTour={() => {
                 setPage('tour-results');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -606,13 +579,6 @@ export const App: React.FC = () => {
               liveCatalog={publicCatalog}
               onSelectDeal={handleSelectDeal}
               onSelectHotelCity={(city) => openHotelSearch({ ...hotelQuery, destination: city })}
-              onSelectTransferCity={(city) =>
-                openTransferSearch({
-                  ...transferQuery,
-                  from: `${city} Havalimanı`,
-                  to: `${city} Şehir Merkezi / Otel`,
-                })
-              }
               onSelectDestinationCode={handleSelectDestinationCode}
               onNavigate={(p) => {
                 setPage(p);
@@ -700,23 +666,6 @@ export const App: React.FC = () => {
             onAddBooking={handleAddBooking}
             onBackHome={() => {
               setActiveTab('hotel');
-              setPage('home');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
-        )}
-
-        {page === 'transfer-results' && (
-          <TransferResultsPage
-            lang={lang}
-            currency={currency}
-            markup={markup}
-            liveTransfers={publicCatalog.transfers}
-            liveCoupons={publicCatalog.coupons}
-            query={transferQuery}
-            onAddBooking={handleAddBooking}
-            onBackHome={() => {
-              setActiveTab('transfer');
               setPage('home');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}

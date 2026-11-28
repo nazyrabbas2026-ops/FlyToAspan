@@ -1,10 +1,9 @@
-import type { FlightSearchQuery, HotelSearchQuery, LegalDocKey, PageView, TransferSearchQuery } from '../types';
+import type { FlightSearchQuery, HotelSearchQuery, LegalDocKey, PageView } from '../types';
 
 const paths: Record<PageView, string> = {
   home: '/',
   'flight-results': '/ucus-ara',
   'hotel-results': '/otel-ara',
-  'transfer-results': '/transfer-ara',
   'tour-results': '/turlar',
   campaigns: '/kampanyalar',
   checkin: '/online-check-in',
@@ -77,34 +76,6 @@ export function parseHotelSearch(search: string, fallback: HotelSearchQuery): Ho
     destination: dest,
     checkIn,
     checkOut: checkOut && /^\d{4}-\d{2}-\d{2}$/.test(checkOut) && checkOut >= checkIn ? checkOut : fallback.checkOut,
-    adults: Math.min(9, Math.max(1, Number(p.get('adults')) || 2)),
-    children: Math.min(6, Math.max(0, Number(p.get('children')) || 0)),
-  };
-}
-
-export function transferSearchHref(q: TransferSearchQuery): string {
-  const params = new URLSearchParams({
-    from: q.from,
-    to: q.to,
-    date: q.date,
-    time: q.time,
-    adults: String(q.adults),
-    children: String(q.children),
-  });
-  return `${paths['transfer-results']}?${params.toString()}`;
-}
-
-export function parseTransferSearch(search: string, fallback: TransferSearchQuery): TransferSearchQuery {
-  const p = new URLSearchParams(search);
-  const from = p.get('from')?.trim();
-  const to = p.get('to')?.trim();
-  const date = p.get('date');
-  if (!from || !to || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return fallback;
-  return {
-    from,
-    to,
-    date,
-    time: p.get('time')?.trim() || fallback.time,
     adults: Math.min(9, Math.max(1, Number(p.get('adults')) || 2)),
     children: Math.min(6, Math.max(0, Number(p.get('children')) || 0)),
   };

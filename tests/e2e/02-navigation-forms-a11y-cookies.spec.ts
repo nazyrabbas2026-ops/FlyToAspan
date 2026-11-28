@@ -31,10 +31,11 @@ test.describe('2. Butonlar, Formlar, Gezinme, Çerezler, Dil/Kur ve Erişilebili
     await page.goForward();
     await expect(page).toHaveURL(/\/online-check-in/);
 
-    // Home tabs (Uçak / Otel / Paket Turlar / Transfer)
+    // Home tabs (Uçak / Otel / Paket Turlar)
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await waitSplashGone(page);
-    await expect(page.locator('.u4-tab-btn')).toHaveCount(4);
+    await expect(page.locator('.u4-tab-btn')).toHaveText(['Uçak', 'Otel', 'Paket Turlar']);
+    await expect(page.getByRole('button', { name: 'VIP Havalimanı Transferi' })).toHaveCount(0);
     await page.locator('.u4-tab-btn').nth(1).click();
     await expect(page.locator('.u4-submit-btn').first()).toBeVisible();
 
@@ -47,6 +48,9 @@ test.describe('2. Butonlar, Formlar, Gezinme, Çerezler, Dil/Kur ve Erişilebili
     await expect(page.locator('.ufn-drawer')).toBeVisible();
     await page.getByRole('button', { name: 'Kapat' }).click();
     await expect(page.locator('.ufn-drawer')).toBeHidden();
+
+    const retiredTransfer = await page.goto('/transfer-ara', { waitUntil: 'domcontentloaded' });
+    expect(retiredTransfer?.status()).toBe(404);
   });
 
   test('Cookie preference: reject, reload, reopen from footer, accept & persist', async ({ page }) => {

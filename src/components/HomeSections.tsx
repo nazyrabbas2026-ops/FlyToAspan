@@ -28,7 +28,6 @@ import {
   POPULAR_DOMESTIC,
   POPULAR_INTERNATIONAL,
   SOLUTION_PARTNERS,
-  TRANSFER_DEALS,
   DEFAULT_MARKUP,
   formatDisplayDate,
   formatPrice,
@@ -47,7 +46,6 @@ interface HomeSectionsProps {
   liveCatalog?: Partial<AdminCatalog>;
   onSelectDeal: (deal: FlightDeal) => void;
   onSelectHotelCity: (city: string) => void;
-  onSelectTransferCity: (city: string) => void;
   onSelectDestinationCode: (code: string) => void;
   onNavigate: (page: PageView) => void;
   onOpenAuth: (mode: 'login' | 'register') => void;
@@ -563,7 +561,6 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
   liveCatalog,
   onSelectDeal,
   onSelectHotelCity,
-  onSelectTransferCity,
   onSelectDestinationCode,
   onNavigate,
   onOpenAuth,

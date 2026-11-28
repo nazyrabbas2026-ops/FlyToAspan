@@ -70,7 +70,6 @@ const KNOWN_SPA_PATHS = new Set([
   '/',
   '/ucus-ara',
   '/otel-ara',
-  '/transfer-ara',
   '/turlar',
   '/kampanyalar',
   '/online-check-in',

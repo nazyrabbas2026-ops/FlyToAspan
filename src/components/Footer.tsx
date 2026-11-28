@@ -379,11 +379,6 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onJ
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => onJumpToTab('transfer')}>
-                    {lang === 'EN' ? 'VIP Airport Transfers' : lang === 'RU' ? 'VIP-трансфер из аэропорта' : lang === 'KK' ? 'VIP әуежай трансфері' : 'VIP Havalimanı Transferi'}
-                  </button>
-                </li>
-                <li>
                   <button type="button" onClick={() => onNavigate('booking-ops')}>
                     {fl.srvLinks[3]}
                   </button>

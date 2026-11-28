@@ -2,7 +2,6 @@ export type PageView =
   | 'home'
   | 'flight-results'
   | 'hotel-results'
-  | 'transfer-results'
   | 'tour-results'
   | 'campaigns'
   | 'checkin'
@@ -14,7 +13,7 @@ export type PageView =
   | 'legal'
   | 'not-found';
 
-export type SearchTab = 'flight' | 'hotel' | 'transfer' | 'tour';
+export type SearchTab = 'flight' | 'hotel' | 'tour';
 export type TripType = 'oneway' | 'roundtrip' | 'multicity';
 export type LangCode = 'TR' | 'EN' | 'RU' | 'KK';
 export type CurrencyCode = 'TRY' | 'USD' | 'EUR' | 'KZT' | 'RUB';
