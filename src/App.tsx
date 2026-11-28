@@ -168,7 +168,7 @@ export const App: React.FC = () => {
   const [sessionLoading, setSessionLoading] = useState(true);
   const [signupPreview, setSignupPreview] = useState<boolean | null>(null);
   const catalogVisible = signupPreview === false;
-  const catalogPage = page === 'home' || page === 'flight-results' || page === 'hotel-results' ||
+  const catalogPage = page === 'flight-results' || page === 'hotel-results' ||
     page === 'tour-results' || page === 'campaigns';
   const previewText = {
     TR: 'Uçuş, otel ve tur satışları henüz açılmadı. Şimdiden hesap oluşturabilirsin.',
@@ -583,7 +583,7 @@ export const App: React.FC = () => {
             </div>
           </section>
         )}
-        {catalogVisible && page === 'home' && (
+        {page === 'home' && (
           <>
             <HeroSearch
               lang={lang}
@@ -603,6 +603,7 @@ export const App: React.FC = () => {
               currency={currency}
               markup={markup}
               liveCatalog={publicCatalog}
+              catalogReady={catalogVisible}
               onSelectDeal={handleSelectDeal}
               onSelectHotelCity={(city) => openHotelSearch({ ...hotelQuery, destination: city })}
               onSelectDestinationCode={handleSelectDestinationCode}

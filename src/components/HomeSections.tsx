@@ -44,6 +44,7 @@ interface HomeSectionsProps {
   currency?: CurrencyCode;
   markup?: AdminMarkupConfig;
   liveCatalog?: Partial<AdminCatalog>;
+  catalogReady?: boolean;
   onSelectDeal: (deal: FlightDeal) => void;
   onSelectHotelCity: (city: string) => void;
   onSelectDestinationCode: (code: string) => void;
@@ -559,6 +560,7 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
   currency = 'TRY',
   markup = DEFAULT_MARKUP,
   liveCatalog,
+  catalogReady = true,
   onSelectDeal,
   onSelectHotelCity,
   onSelectDestinationCode,
@@ -695,7 +697,7 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
       </section>
 
       {/* 2. CAMPAIGNS SLIDER */}
-      {curLeft && curRight && (
+      {catalogReady && curLeft && curRight && (
       <section className="ufc-section">
         <div className="container">
           <div className="section-head-row">
@@ -826,6 +828,7 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
       )}
 
       {/* 3. FIRSAT RADARI */}
+      {catalogReady && (
       <section className="ufd-section" id="firsat-radari">
         <div className="container">
           <div className="ufd-header">
@@ -931,8 +934,10 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
           )}
         </div>
       </section>
+      )}
 
       {/* 4. CHEAPEST HOTELS */}
+      {catalogReady && (
       <section className="hotels-section">
         <div className="container">
           <div className="section-head-row">
@@ -1014,8 +1019,10 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
           )}
         </div>
       </section>
+      )}
 
       {/* 5. PACKAGE TOURS SHOWCASE (4 COUNTRIES · DAILY XML SYNC) */}
+      {catalogReady && (
       <section className="transfers-section">
         <div className="container">
           <div className="section-head-row">
@@ -1053,6 +1060,7 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       <div className="disclaimer-strip">
         <div className="container">{t.disclaimer}</div>
