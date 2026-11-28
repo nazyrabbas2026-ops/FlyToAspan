@@ -20,7 +20,7 @@ if (production) {
 const buildDirectory = resolve(process.env.FLYTOASPAN_DIST || 'dist');
 const db = openDatabase();
 const api = createApi({ db });
-startDailyXmlShowcaseScheduler(db);
+if (process.env.FLYTOASPAN_SIGNUP_PREVIEW !== '1') startDailyXmlShowcaseScheduler(db);
 
 // Optional zero-shell initial Super Admin bootstrap for Docker / Render
 if (process.env.FLYTOASPAN_ADMIN_EMAIL && process.env.FLYTOASPAN_ADMIN_PASSWORD) {

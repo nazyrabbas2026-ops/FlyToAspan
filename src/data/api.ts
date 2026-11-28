@@ -140,7 +140,7 @@ export const api = {
   updateOperationsCase: (id: string, update: {
     status: ServiceStatus; revision: number; feeKurus: number | null; refundKurus: number | null; reference: string; contacted: boolean;
   }) => request<{ request: StaffServiceRequest }>('/admin/booking-service/' + encodeURIComponent(id), 'PATCH', update),
-  session: (signal?: AbortSignal) => request<{ user: UserProfile | null }>('/session', 'GET', undefined, signal),
+  session: (signal?: AbortSignal) => request<{ user: UserProfile | null; signupPreview: boolean }>('/session', 'GET', undefined, signal),
   register: (details: Registration) =>
     request<{ user: UserProfile | null; pending?: boolean; message?: string }>('/auth/register', 'POST', details),
   login: (email: string, password: string, totpCode?: string) =>

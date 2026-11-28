@@ -166,6 +166,16 @@ export const App: React.FC = () => {
 
   const [user, setUser] = useState<UserProfile | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
+  const [signupPreview, setSignupPreview] = useState<boolean | null>(null);
+  const catalogVisible = signupPreview === false;
+  const catalogPage = page === 'home' || page === 'flight-results' || page === 'hotel-results' ||
+    page === 'tour-results' || page === 'campaigns';
+  const previewText = {
+    TR: 'Uçuş, otel ve tur satışları henüz açılmadı. Şimdiden hesap oluşturabilirsin.',
+    EN: 'Flights, hotels and tours are not on sale yet. You can create an account now.',
+    RU: 'Продажи авиабилетов, отелей и туров ещё не открыты. Уже можно создать аккаунт.',
+    KK: 'Ұшу билеттері, қонақүйлер мен турлар әлі сатылымға шыққан жоқ. Қазір тіркеле аласыз.',
+  }[lang];
   const [notice, setNotice] = useState('');
   const [bookingView, setBookingView] = useState<{ key: string; records: BookingRecord[] } | null>(null);
   const needsPanelMfa = Boolean(user?.panelMfaRequired);
@@ -177,7 +187,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     const controller = new AbortController();
     api.session(controller.signal)
-      .then(({ user }) => setUser(user))
+      .then(({ user, signupPreview }) => {
+        setUser(user);
+        setSignupPreview(signupPreview);
+      })
       .catch((error) => { if (!controller.signal.aborted) setNotice(apiMessage(error)); })
       .finally(() => { if (!controller.signal.aborted) setSessionLoading(false); });
     api.pricing(controller.signal)
@@ -557,7 +570,20 @@ export const App: React.FC = () => {
             </div>
           </section>
         )}
-        {page === 'home' && (
+        {catalogPage && signupPreview === true && (
+          <section className="inner-hero">
+            <div className="container">
+              <h1 className="inner-h1">FlyToAspan</h1>
+              <p>{previewText}</p>
+              {!user && (
+                <button type="button" className="btn-gold-nav" onClick={() => setAuthMode('register')}>
+                  {{ TR: 'Hesap oluştur', EN: 'Create an account', RU: 'Создать аккаунт', KK: 'Тіркелу' }[lang]}
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+        {catalogVisible && page === 'home' && (
           <>
             <HeroSearch
               lang={lang}
@@ -632,7 +658,7 @@ export const App: React.FC = () => {
           </section>
         )}
 
-        {page === 'flight-results' && (
+        {catalogVisible && page === 'flight-results' && (
           <FlightResultsPage
             lang={lang}
             currency={currency}
@@ -655,7 +681,7 @@ export const App: React.FC = () => {
           />
         )}
 
-        {page === 'hotel-results' && (
+        {catalogVisible && page === 'hotel-results' && (
           <HotelResultsPage
             lang={lang}
             currency={currency}
@@ -672,7 +698,7 @@ export const App: React.FC = () => {
           />
         )}
 
-        {page === 'campaigns' && (
+        {catalogVisible && page === 'campaigns' && (
           <CampaignsPage
             lang={lang}
             liveCoupons={publicCatalog.coupons}
@@ -684,7 +710,7 @@ export const App: React.FC = () => {
         {page === 'booking-ops' && <BookingOpsPage lang={lang} currency={currency} />}
 
         <Suspense fallback={<div style={{ padding: '140px 20px', textAlign: 'center', fontWeight: 700, color: 'var(--aspan-text-muted)' }}>FlyToAspan…</div>}>
-          {page === 'tour-results' && (
+          {catalogVisible && page === 'tour-results' && (
             <TourResultsPage
               lang={lang}
               currency={currency}

@@ -509,6 +509,7 @@ function validateCatalogItems(section, items) {
 export function createApi({
   db = openDatabase(),
   publicOrigin = process.env.FLYTOASPAN_ORIGIN,
+  signupPreview = process.env.FLYTOASPAN_SIGNUP_PREVIEW === '1',
   requirePanelMfa = process.env.NODE_ENV === 'production',
   trustedProxy = process.env.FLYTOASPAN_TRUSTED_PROXY_IPS,
   sendServiceMail,
@@ -868,7 +869,7 @@ export function createApi({
       } else if (method === 'GET' && path === '/api/health') {
         send(res, 200, { ok: true, status: 'healthy', timestamp: new Date().toISOString() });
       } else if (method === 'GET' && path === '/api/session') {
-        send(res, 200, { user: user ? enrichAccountProfile(user) : null });
+        send(res, 200, { user: user ? enrichAccountProfile(user) : null, signupPreview });
       } else if (method === 'POST' && path === '/api/auth/register') {
         throttle(`register:${ip}`, 10);
         const body = await readJson(req);
@@ -1043,6 +1044,10 @@ export function createApi({
       } else if (method === 'GET' && path === '/api/pricing') {
         send(res, 200, { markup: readMarkup() });
       } else if (method === 'GET' && path === '/api/catalog') {
+        if (signupPreview) {
+          send(res, 200, { catalog: {} });
+          return true;
+        }
         const rows = db.prepare("SELECT key, value FROM settings WHERE key LIKE 'catalog:%' AND key != 'catalog:providers'").all();
         const catalog = Object.fromEntries(rows.map(({ key, value }) => [key.slice('catalog:'.length), JSON.parse(value).items]));
         if (!('operators' in catalog)) {
@@ -1123,6 +1128,7 @@ export function createApi({
         const rows = db.prepare('SELECT * FROM bookings WHERE owner_id = ? OR sold_by_user_id = ? ORDER BY created_at DESC, id DESC').all(user.id, user.id);
         send(res, 200, { bookings: rows.map((row) => stripHouseMargin(bookingRecord(row, db._piiKey), user)) });
       } else if (method === 'POST' && (path === '/api/bookings' || path === '/api/admin/bookings')) {
+        if (signupPreview) fail(403, 'Rezervasyon henüz açılmadı.');
         throttle(`create-booking:${user?.id ?? ip}`, 120);
         const body = await readJson(req);
         const isAdminManual = path === '/api/admin/bookings' && user?.role === 'admin';
@@ -2354,6 +2360,7 @@ export function createApi({
         const tours = toursRow ? JSON.parse(toursRow.value).items : [];
         send(res, 200, { status, hotels, tours });
       } else if (method === 'POST' && path === '/api/admin/xml-showcase/sync') {
+        if (signupPreview) fail(403, 'Katalog yayını henüz açılmadı.');
         const result = await runXmlShowcaseSync(db, { trigger: 'manual-admin', fetchLive: process.env.NODE_ENV !== 'test' });
         writeAuditLog(db, { actorEmail: user.email, action: 'admin:xml_showcase_sync', target: `hotels:${result.hotels.length},tours:${result.tours.length}`, ip });
         send(res, 200, result);
