@@ -48,7 +48,7 @@ function getAnonSessionId(): string {
 }
 
 export function trackAnalyticsEvent(
-  eventType: 'page_view' | 'search' | 'select' | 'passenger_form' | 'checkout_submit' | 'client_error',
+  eventType: 'page_view' | 'search' | 'select' | 'passenger_form' | 'checkout_submit' | 'checkout_error' | 'booking_complete' | 'client_error',
   payload: { page?: string; productType?: string; metadata?: Record<string, string | number | boolean> } = {}
 ): void {
   // Technical client errors can still be reported only if analytics/telemetry allowed; strict opt-in gate!

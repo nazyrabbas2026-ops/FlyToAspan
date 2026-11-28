@@ -10,6 +10,7 @@ export type PageView =
   | 'booking-ops'
   | 'panel'
   | 'admin'
+  | 'developer'
   | 'legal'
   | 'not-found';
 

@@ -12,6 +12,7 @@ const paths: Record<PageView, string> = {
   'booking-ops': '/bilet-islemleri',
   panel: '/hesabim',
   admin: '/yonetim',
+  developer: '/gelistirici',
   legal: '/yasal',
   'not-found': '/404',
 };

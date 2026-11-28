@@ -67,6 +67,7 @@ const KNOWN_SPA_PATHS = new Set([
   '/bilet-islemleri',
   '/hesabim',
   '/yonetim',
+  '/gelistirici',
   '/yasal/kullanim-kosullari',
   '/yasal/kvkk',
   '/yasal/iptal-ve-iade',
@@ -102,7 +103,8 @@ const server = createServer({ requestTimeout: 20_000, headersTimeout: 10_000 }, 
       return;
     }
     const isAsset = (/^\/(?:assets|images)\/[A-Za-z0-9._-]+$/.test(rawPath) || ['/manifest.json', '/robots.txt', '/sitemap.xml'].includes(rawPath)) && !rawPath.endsWith('/..');
-    const isPage = /^\/(?:[a-z0-9-]+\/?)*$/i.test(rawPath) && !/^\/(api|assets|images)(\/|$)/i.test(rawPath);
+    const isPage = !isAsset && /^\/(?:[a-z0-9-]+\/)*[a-z0-9-]*$/i.test(rawPath)
+      && !/^\/(api|assets|images)(\/|$)/i.test(rawPath);
     if (!isAsset && !isPage) {
       res.writeHead(404).end();
       return;

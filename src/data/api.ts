@@ -271,11 +271,12 @@ export const api = {
     request<{ quote: CrmQuote; booking: BookingRecord }>(`/admin/crm/quotes/${encodeURIComponent(id)}/convert`, 'POST'),
   deleteCrmQuote: (id: string) => request<{ ok: true }>(`/admin/crm/quotes/${encodeURIComponent(id)}`, 'DELETE'),
   adminAuditLogs: (signal?: AbortSignal) => request<{ logs: AuditLogEntry[] }>('/admin/audit', 'GET', undefined, signal),
-  adminAnalytics: (params: { range?: string; from?: string; to?: string } = {}, signal?: AbortSignal) => {
+  adminAnalytics: (params: { range?: string; from?: string; to?: string; activity?: boolean } = {}, signal?: AbortSignal) => {
     const qs = new URLSearchParams();
     if (params.range) qs.set('range', params.range);
     if (params.from) qs.set('from', params.from);
     if (params.to) qs.set('to', params.to);
+    if (params.activity) qs.set('activity', '1');
     return request<{
       range: string;
       since: string;
@@ -299,6 +300,10 @@ export const api = {
         suspiciousAlerts: Array<{ level: 'high' | 'medium'; code: string; reason: string; count: number }>;
       };
       dailyTrend: Array<{ date: string; visits: number; bookings: number; errors: number }>;
+      activity?: {
+        accounts: Array<{ id: string; event: 'user_login' | 'user_register'; occurredAt: number; method: string | null; device: string | null; email: string }>;
+        journeys: Array<{ session: string; occurredAt: number; step: string; product: string }>;
+      };
       integrations: {
         posthog: { configured: boolean; host: string; piiBlocked: boolean };
         cloudflare: { configured: boolean; trustProxy: boolean };

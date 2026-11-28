@@ -13,6 +13,7 @@ import {
 } from './components/SubPages';
 import { AuthModals } from './components/AuthModals';
 import { AdminLoginGate } from './components/AdminLoginGate';
+import { canOpenDeveloperWorkspace } from './data/developerAccess';
 import { DEFAULT_MARKUP, FlightDeal, refreshLiveExchangeRates } from './data/mockData';
 import { addCalendarDays, toCalendarDate } from './data/calendarDates';
 import { api, apiMessage, type AdminCatalog, type BookingDraft } from './data/api';
@@ -34,6 +35,7 @@ const MemberPanel = lazy(() =>
 const AdminPanelPage = lazy(() =>
   import('./components/AdminPanelPage').then((m) => ({ default: m.AdminPanelPage }))
 );
+const DeveloperWorkspace = lazy(() => import('./components/DeveloperWorkspace'));
 const LegalPages = lazy(() =>
   import('./components/LegalPages').then((m) => ({ default: m.LegalPages }))
 );
@@ -58,7 +60,9 @@ export const App: React.FC = () => {
   const isAdminSubdomain =
     typeof window !== 'undefined' && /^(panel|admin)\./i.test(window.location.hostname);
   const [page, updatePage] = useState<PageView>(() =>
-    isAdminSubdomain ? 'admin' : readSiteRoute(window.location.pathname).page
+    isAdminSubdomain && readSiteRoute(window.location.pathname).page !== 'developer'
+      ? 'admin'
+      : readSiteRoute(window.location.pathname).page
   );
   const [lang, setLangState] = useState<LangCode>(() => {
     try {
@@ -91,7 +95,7 @@ export const App: React.FC = () => {
   const [initialDate] = useState(() => toCalendarDate(new Date()));
   const [splashProgress, setSplashProgress] = useState(0);
   const [splashFloat, setSplashFloat] = useState(0);
-  const isStandaloneAdmin = page === 'admin' || isAdminSubdomain;
+  const isStandaloneAdmin = page === 'admin' || page === 'developer' || isAdminSubdomain;
   const [splashStage, setSplashStage] = useState<'playing' | 'exiting' | 'done'>(() => {
     try {
       if (isStandaloneAdmin) return 'done';
@@ -364,9 +368,15 @@ export const App: React.FC = () => {
     setBookingView((view) => view?.key === bookingKey ? { ...view, records: update(view.records) } : view);
 
   const handleAddBooking = async (draft: BookingDraft, admin = false) => {
-    const { booking } = await api.createBooking(draft, admin);
-    if (admin) changeRecords((records) => [booking, ...records]);
-    return booking;
+    try {
+      const { booking } = await api.createBooking(draft, admin);
+      if (admin) changeRecords((records) => [booking, ...records]);
+      else trackAnalyticsEvent('booking_complete', { productType: booking.type });
+      return booking;
+    } catch (error) {
+      if (!admin) trackAnalyticsEvent('checkout_error', { productType: draft.type });
+      throw error;
+    }
   };
 
   const handleCancelBooking = async (id: string) => {
@@ -514,8 +524,9 @@ export const App: React.FC = () => {
 
       <main>
         {notice && <p className="site-action-notice" role="alert">{notice}</p>}
-        {page === 'admin' && !canManage && (
+        {((page === 'admin' && !canManage) || (page === 'developer' && !canOpenDeveloperWorkspace(user))) && (
           <AdminLoginGate
+            developerWorkspace={page === 'developer'}
             lang={lang}
             onSelectLang={setLang}
             sessionLoading={sessionLoading}
@@ -524,7 +535,7 @@ export const App: React.FC = () => {
             onLoginSuccess={(u) => {
               setBookingView(null);
               setUser(u);
-              setPage('admin');
+              setPage(page === 'developer' ? 'developer' : 'admin');
             }}
             onLogout={signOut}
             onBackToSite={() => {
@@ -722,6 +733,9 @@ export const App: React.FC = () => {
             />
           )}
 
+          {page === 'developer' && user && canOpenDeveloperWorkspace(user) && (
+            <DeveloperWorkspace user={user} onLogout={signOut} />
+          )}
           {page === 'admin' && canManage && (
             <AdminPanelPage
               lang={lang}

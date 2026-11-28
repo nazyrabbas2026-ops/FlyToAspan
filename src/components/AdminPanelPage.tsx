@@ -58,6 +58,7 @@ import {
   UserProfile,
 } from '../types';
 import { addCalendarDays, toCalendarDate } from '../data/calendarDates';
+import { canOpenDeveloperWorkspace } from '../data/developerAccess';
 import { PanelNavigation } from './PanelNavigation';
 import { AdminFinanceCrmSection } from './AdminFinanceCrmSection';
 import { AdminAnalyticsSection } from './AdminAnalyticsSection';
@@ -1489,6 +1490,12 @@ export const AdminPanelPage: React.FC<AdminPanelPageProps> = ({
             </div>
 
             <div className="panel-actions">
+              {canOpenDeveloperWorkspace(currentUser ?? null) && (
+                <a className="inner-back-btn" href="/gelistirici" data-no-i18n="true">
+                  {activePanelLang === 'RU' ? 'Панель разработчика' : activePanelLang === 'EN' ? 'Developer panel'
+                    : activePanelLang === 'KK' ? 'Әзірлеуші панелі' : 'Geliştirici Paneli'}
+                </a>
+              )}
               <div className="adm-lang-switch" role="group" aria-label="Panel Language" data-no-i18n="true">
                 {(['TR', 'EN', 'RU', 'KK'] as const).map((code) => (
                   <button

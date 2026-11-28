@@ -3,31 +3,48 @@
 // Usage:
 //   node server/backup.mjs create <outFile.enc.json>
 //   node server/backup.mjs restore <inFile.enc.json> <targetDbPath>
-//   node server/backup.mjs verify <inFile.enc.json>
-
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { constants, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { decryptBufferEnvelope, encryptBufferEnvelope, resolvePiiKey } from './crypto.mjs';
+
+function productionKey(raw, name) {
+  if (Buffer.isBuffer(raw) && raw.length === 32) return raw;
+  const value = String(raw ?? '').trim();
+  if (/^[0-9a-f]{64}$/i.test(value)) return Buffer.from(value, 'hex');
+  const key = Buffer.from(value, 'base64');
+  if (key.length === 32 && key.toString('base64').replace(/=+$/, '') === value.replace(/=+$/, '')) return key;
+  throw new Error(name + ' üretimde 32 baytlık bir anahtar olarak tanımlanmalı.');
+}
+
+function backupEncryptionKey(dbPath, explicitKey) {
+  const value = explicitKey || process.env.FLYTOASPAN_BACKUP_KEY;
+  if (process.env.NODE_ENV !== 'production') return value || resolvePiiKey(dbPath);
+  const backup = productionKey(value, 'FLYTOASPAN_BACKUP_KEY');
+  const pii = productionKey(process.env.FLYTOASPAN_PII_KEY, 'FLYTOASPAN_PII_KEY');
+  if (backup.equals(pii)) throw new Error('Yedek anahtarı yolcu verisi anahtarından farklı olmalı.');
+  return backup;
+}
 
 export function createEncryptedBackup({ dbPath, outPath, backupKey }) {
   const resolvedDb = resolve(dbPath);
   const resolvedOut = resolve(outPath);
-  const key = backupKey || process.env.FLYTOASPAN_BACKUP_KEY || resolvePiiKey(resolvedDb);
+  const key = backupEncryptionKey(resolvedDb, backupKey);
   const tmpDir = mkdtempSync(join(tmpdir(), 'flytoaspan-bak-'));
   const snapshotPath = join(tmpDir, 'snapshot.sqlite');
-  const db = new DatabaseSync(resolvedDb);
   try {
-    db.exec(`VACUUM INTO '${snapshotPath.replace(/'/g, "''")}'`);
-  } finally {
-    db.close();
-  }
-  try {
+    const db = new DatabaseSync(resolvedDb, { readOnly: true });
+    try {
+      db.exec(`VACUUM INTO '${snapshotPath.replace(/'/g, "''")}'`);
+    } finally {
+      db.close();
+    }
     const raw = readFileSync(snapshotPath);
     const envelope = encryptBufferEnvelope(raw, key);
     mkdirSync(dirname(resolvedOut), { recursive: true, mode: 0o700 });
-    writeFileSync(resolvedOut, envelope, { mode: 0o600 });
+    writeFileSync(resolvedOut, envelope, { mode: 0o600, flag: 'wx' });
     return { outPath: resolvedOut, bytes: raw.length, encryptedBytes: Buffer.byteLength(envelope) };
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
@@ -37,7 +54,10 @@ export function createEncryptedBackup({ dbPath, outPath, backupKey }) {
 export function restoreEncryptedBackup({ inPath, targetDbPath, backupKey }) {
   const resolvedIn = resolve(inPath);
   const resolvedTarget = resolve(targetDbPath);
-  const key = backupKey || process.env.FLYTOASPAN_BACKUP_KEY || resolvePiiKey(resolvedTarget);
+  const key = backupEncryptionKey(resolvedTarget, backupKey);
+  if ([resolvedTarget, resolvedTarget + '-wal', resolvedTarget + '-shm'].some(existsSync)) {
+    throw new Error('Geri yükleme için kullanılmamış bir veritabanı dosyası seçin.');
+  }
   const envelopeJson = readFileSync(resolvedIn, 'utf8');
   const { plain, meta } = decryptBufferEnvelope(envelopeJson, key);
 
@@ -57,7 +77,7 @@ export function restoreEncryptedBackup({ inPath, targetDbPath, backupKey }) {
         bookings: testDb.prepare('SELECT COUNT(*) AS c FROM bookings').get()?.c ?? 0,
       };
       mkdirSync(dirname(resolvedTarget), { recursive: true, mode: 0o700 });
-      copyFileSync(stagedPath, resolvedTarget);
+      copyFileSync(stagedPath, resolvedTarget, constants.COPYFILE_EXCL);
       return { targetDbPath: resolvedTarget, sha256: meta.sha256, createdAt: meta.createdAt, counts };
     } finally {
       testDb.close();
@@ -67,7 +87,7 @@ export function restoreEncryptedBackup({ inPath, targetDbPath, backupKey }) {
   }
 }
 
-const isMain = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const [cmd, arg1, arg2] = process.argv.slice(2);
   const dbPath = process.env.FLYTOASPAN_DB || '.data/flytoaspan.sqlite';

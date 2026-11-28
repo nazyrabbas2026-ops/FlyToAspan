@@ -22,13 +22,13 @@ Bu doküman, bir uçak bileti / otel / VIP transfer satış platformunu canlı o
 - Hassas yolcu belgeleri (TCKN / pasaport numarası) veritabanında `enc:v1:...` biçiminde **AES-256-GCM** ile şifrelenir.
 - Anahtar **asla kaynak kodda veya veritabanında saklanmaz**:
   - Üretimde `FLYTOASPAN_PII_KEY` (32 byte hex veya base64) ortam değişkenini gizli kasa / sunucu secret store üzerinden verin.
-  - Yedek dosyaları için ayrı bir `FLYTOASPAN_BACKUP_KEY` tanımlayın (yoksa PII anahtarı kullanılmaz, ayrı anahtar tercih edilmelidir).
+  - Üretim yedekleri için farklı bir 32 baytlık `FLYTOASPAN_BACKUP_KEY` tanımlayın. Yedekleme ve geri yükleme, iki anahtar da geçerli ve farklı olduğunda çalışır. Anahtarları veritabanı ve yedek dosyalarından ayrı saklayın.
   - Geliştirme ortamında değişken verilmezse anahtar otomatik olarak DB klasörünün dışındaki `0600` izinli bir anahtar dosyasında oluşturulur.
 
 ### 0.3 Şifreli SQLite Yedekleme ve Geri Yükleme Doğrulaması
 - SQLite canlı iken tutarlı anlık kopya (`VACUUM INTO`) alıp AES-256-GCM + SHA-256 bütünlük doğrulamasıyla şifreleyen betik dahildir:
-  - **Yedek alma:** `node server/backup.mjs create /var/backups/flytoaspan/backup-$(date +%F).ftaenc`
-  - **Geri yükleme ve bütünlük testi (`PRAGMA integrity_check`):** `node server/backup.mjs restore /var/backups/flytoaspan/backup-YYYY-MM-DD.ftaenc /tmp/verify.sqlite`
+  - **Yedek alma:** Üretim ortam değişkenleriyle `NODE_ENV=production npm run backup:db` komutunu çalıştırın. `FLYTOASPAN_BACKUP_DIR` yedek dizinini belirler.
+  - **Geri yükleme ve bütünlük testi (`PRAGMA integrity_check`):** Aynı anahtarlarla `NODE_ENV=production node --env-file-if-exists=.env server/backup.mjs restore /var/backups/flytoaspan/backup.ftaenc /tmp/verify-yeni.sqlite` çalıştırın. Hedef dosya yeni olmalıdır. Geri yüklenen kopyada bir rezervasyon ve şifreli yolcu alanının okunabildiğini doğrulayın.
 - Günlük otomatik zamanlanmış görev (cron) ile yedek alın, farklı bir sunucu/nesne depolamaya kopyalayın ve haftada bir geçici dosyaya geri yükleyerek bütünlüğü test edin.
 
 ### 0.4 Yönetici, Ekip ve Geliştirici + Analist (Nazyr) Hesapları

@@ -744,7 +744,7 @@ export function createApi({ db = openDatabase(), publicOrigin = process.env.FLYT
       } else if (method === 'POST' && path === '/api/analytics/event') {
         throttle(`analytics:${ip}`, 180);
         const body = await readJson(req, 8192);
-        const allowedEvents = new Set(['page_view', 'search', 'select', 'passenger_form', 'checkout_submit', 'client_error']);
+        const allowedEvents = new Set(['page_view', 'search', 'select', 'passenger_form', 'checkout_submit', 'checkout_error', 'booking_complete', 'client_error']);
         const eventType = String(body.eventType || '');
         if (!allowedEvents.has(eventType)) fail(400, 'Geçersiz analiz olayı.');
         const sessHash = createHash('sha256').update(`${ip}:${body.sessionId || 'anon'}`).digest('hex').slice(0, 24);
@@ -831,6 +831,11 @@ export function createApi({ db = openDatabase(), publicOrigin = process.env.FLYT
           requestedModules: isCorpPending && requestedModules.length ? requestedModules : undefined,
         });
         if (!account) fail(409, 'Bu e-posta adresiyle bir hesap zaten var.');
+        recordAnalyticsEvent(db, {
+          eventType: 'user_register',
+          page: '/auth/register',
+          metadata: { accountId: account.id, method: 'email_registration' },
+        });
         if (isCorpPending) {
           writeAuditLog(db, { actorEmail: account.email, action: 'auth:corporate_apply', target: body.companyName || account.email, ip });
           send(res, 201, {
@@ -870,7 +875,15 @@ export function createApi({ db = openDatabase(), publicOrigin = process.env.FLYT
           }
         }
         buckets.delete(`login-account:${email}`);
-        recordAnalyticsEvent(db, { eventType: 'user_login', page: '/auth/login', metadata: { role: account.role } });
+        const agent = req.headers['user-agent'] || '';
+        const device = /ipad|tablet|android(?!.*mobile)/i.test(agent) ? 'tablet'
+          : /mobile|iphone|android/i.test(agent) ? 'mobile'
+            : /windows|macintosh|linux/i.test(agent) ? 'desktop' : 'unknown';
+        recordAnalyticsEvent(db, {
+          eventType: 'user_login',
+          page: '/auth/login',
+          metadata: { accountId: account.id, role: account.role, method: account.totp_enabled ? 'password_2fa' : 'password', device },
+        });
         send(res, 200, { user: authenticate(res, token, account) });
       } else if (method === 'POST' && path === '/api/auth/logout') {
         clearSession(token);
@@ -2145,6 +2158,33 @@ export function createApi({ db = openDatabase(), publicOrigin = process.env.FLYT
           if (slot) slot.bookings++;
         }
 
+        const includeActivity = url.searchParams.get('activity') === '1';
+        if (includeActivity && user.role !== 'admin' && !(hasPerm(user, 'bookings.view_all') && hasPerm(user, 'analytics.view'))) {
+          fail(403, 'Hesap hareketlerini görme yetkiniz yok.');
+        }
+        const activity = includeActivity ? {
+          accounts: db.prepare(`
+            SELECT e.id, e.event_type AS event, e.created_at AS occurredAt,
+              json_extract(e.metadata, '$.method') AS method,
+              json_extract(e.metadata, '$.device') AS device, u.email
+            FROM analytics_events e
+            JOIN users u ON u.id = json_extract(e.metadata, '$.accountId')
+            WHERE e.event_type IN ('user_login', 'user_register') AND e.created_at BETWEEN ? AND ?
+            ORDER BY e.created_at DESC LIMIT 60
+          `).all(sinceMs, untilMs),
+          journeys: db.prepare(`
+            WITH steps AS (
+              SELECT substr(session_hash, 1, 10) AS session, created_at AS occurredAt,
+                event_type AS step, CASE WHEN product_type IN ('Uçak', 'Otel', 'Transfer', 'Tur') THEN product_type ELSE '' END AS product,
+                ROW_NUMBER() OVER (PARTITION BY session_hash ORDER BY created_at DESC, rowid DESC) AS position
+              FROM analytics_events
+              WHERE session_hash <> '' AND created_at BETWEEN ? AND ?
+                AND event_type IN ('search', 'select', 'passenger_form', 'checkout_submit', 'checkout_error', 'booking_complete')
+            )
+            SELECT session, occurredAt, step, product FROM steps
+            WHERE position = 1 ORDER BY occurredAt DESC LIMIT 60
+          `).all(sinceMs, untilMs),
+        } : undefined;
         send(res, 200, {
           range,
           since: new Date(sinceMs).toISOString(),
@@ -2171,6 +2211,7 @@ export function createApi({ db = openDatabase(), publicOrigin = process.env.FLYT
             suspiciousAlerts,
           },
           dailyTrend: [...dailyMap.values()],
+          activity,
           integrations: {
             posthog: { configured: Boolean(process.env.POSTHOG_KEY?.trim()), host: process.env.POSTHOG_HOST || 'https://eu.i.posthog.com', piiBlocked: true },
             cloudflare: { configured: Boolean(process.env.CLOUDFLARE_ZONE_ID?.trim()), trustProxy: process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true' },
