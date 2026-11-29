@@ -120,7 +120,7 @@ export const App: React.FC = () => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const dismiss = () => setShowOpening(false);
-    const timeout = window.setTimeout(dismiss, 1350);
+    const timeout = window.setTimeout(dismiss, 3250);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') dismiss();
     };
@@ -381,7 +381,11 @@ export const App: React.FC = () => {
             if (event.target === event.currentTarget) setShowOpening(false);
           }}
         >
-          <span className="kv-splash-route" aria-hidden="true"><span /></span>
+          <span className="kv-splash-aurora" aria-hidden="true" />
+          <span className="kv-splash-route" aria-hidden="true">
+            <span className="kv-splash-route-start" />
+            <span className="kv-splash-route-light" />
+          </span>
           <img
             className="kv-splash-logo"
             src="/images/logo-dark.png"
