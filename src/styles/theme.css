@@ -5223,6 +5223,7 @@ img {
     radial-gradient(ellipse at 50% 52%, #102c46 0%, #091a2c 40%, #040b16 78%);
   color: #f8fafc;
   cursor: pointer;
+  --splash-finale-delay: 2.12s;
   animation: kv-splash-clear 3s ease both;
 }
 
@@ -5235,10 +5236,18 @@ img {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 33% 47%, rgba(27, 144, 160, 0.29), transparent 43%),
-    radial-gradient(ellipse at 70% 54%, rgba(202, 150, 69, 0.20), transparent 35%);
+    radial-gradient(ellipse at 35% 46%, rgba(42, 124, 183, 0.30), transparent 45%),
+    radial-gradient(ellipse at 68% 55%, rgba(34, 99, 141, 0.20), transparent 39%);
   mask-image: radial-gradient(ellipse 75% 56% at 50% 50%, #000 18%, transparent 82%);
   animation: kv-splash-aurora-in 2350ms ease-out both;
+}
+
+.kv-splash-aurora::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 38% 22% at 55% 51%, rgba(247, 181, 73, 0.30), transparent 85%);
+  animation: kv-splash-gold-bloom 760ms var(--splash-finale-delay) ease-out both;
 }
 
 .kv-splash-route {
@@ -5305,14 +5314,39 @@ img {
   }
 }
 
-.kv-splash-logo {
+.kv-splash-brand {
   position: relative;
   display: block;
   width: clamp(240px, 72vw, 480px);
   max-width: calc(100vw - 48px);
+}
+
+.kv-splash-logo {
+  display: block;
+  width: 100%;
   height: auto;
-  filter: drop-shadow(0 7px 22px rgba(1, 12, 22, 0.5));
-  animation: kv-splash-logo-in 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation:
+    kv-splash-logo-in 760ms cubic-bezier(0.16, 1, 0.3, 1) both,
+    kv-splash-logo-shine 760ms var(--splash-finale-delay) ease-in-out both;
+}
+
+.kv-splash-complete {
+  position: absolute;
+  inset: calc(100% + 14px) 0 auto;
+  color: #ffe1a1;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-shadow: 0 0 14px rgba(249, 193, 92, 0.50);
+  animation: kv-splash-logo-in 230ms var(--splash-finale-delay) ease-out both;
+}
+
+@media (min-width: 1024px) {
+  .kv-splash-brand { width: 410px; }
+  .kv-splash-route { width: min(70vw, 760px); }
 }
 
 .kv-splash-skip {
@@ -5335,6 +5369,18 @@ img {
 @keyframes kv-splash-aurora-in {
   from { opacity: 0.32; transform: scale(0.93); }
   to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes kv-splash-gold-bloom {
+  0% { opacity: 0; }
+  46% { opacity: 1; }
+  100% { opacity: 0.44; }
+}
+
+@keyframes kv-splash-logo-shine {
+  0% { filter: saturate(0.72) brightness(0.90) drop-shadow(0 5px 12px rgba(3, 14, 24, 0.66)); }
+  46% { filter: saturate(1.10) brightness(1.25) drop-shadow(0 0 15px rgba(255, 188, 79, 0.62)); }
+  100% { filter: saturate(1) brightness(1.04) drop-shadow(0 0 9px rgba(255, 195, 93, 0.26)); }
 }
 
 @keyframes kv-splash-route-in {

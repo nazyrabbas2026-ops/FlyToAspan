@@ -386,12 +386,15 @@ export const App: React.FC = () => {
             <span className="kv-splash-route-start" />
             <span className="kv-splash-route-light" />
           </span>
-          <img
-            className="kv-splash-logo"
-            src="/images/logo-dark.png"
-            alt=""
-            fetchPriority="high"
-          />
+          <span className="kv-splash-brand" aria-hidden="true">
+            <img
+              className="kv-splash-logo"
+              src="/images/logo-dark.png"
+              alt=""
+              fetchPriority="high"
+            />
+            <span className="kv-splash-complete">100%</span>
+          </span>
           <span className="kv-splash-skip">{openingSkipLabel}</span>
         </button>
       )}
