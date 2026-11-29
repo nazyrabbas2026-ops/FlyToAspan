@@ -11,9 +11,9 @@ import {
   PhoneCall,
   Home,
   Globe,
-  Building2,
-  Briefcase,
-  Phone,
+  Grid2X2,
+  Luggage,
+  Ticket,
   MessageCircle,
   Copy,
   Check,
@@ -35,7 +35,7 @@ import {
 } from '../data/mockData';
 import { resolveCityImage, resolveRegionColor } from '../utils/cityImages';
 import { localizeXmlText } from '../utils/localizeXmlText';
-import { PHONE_DISPLAY, PHONE_HREF, PHONE_SHORT, TRANSLATIONS, WA_HREF } from '../i18n/translations';
+import { PHONE_DISPLAY, PHONE_HREF, TRANSLATIONS, WA_HREF } from '../i18n/translations';
 import { AdminMarkupConfig, CurrencyCode, LangCode, PageView } from '../types';
 import type { AdminCatalog } from '../data/api';
 
@@ -66,19 +66,6 @@ const CONTENT_I18N: Record<
     campaigns: Record<string, { badge: string; title: string; subtitle: string }>;
     transfers: Record<string, { city: string; route: string; specs: string }>;
     whyCols: Array<{ title: string; desc: string; link: string }>;
-    aboutFeatures: Array<{ title: string; desc: string }>;
-    boarding: {
-      fromLbl: string;
-      toLbl: string;
-      fromSub: string;
-      toSub: string;
-      paxLbl: string;
-      paxVal: string;
-      supLbl: string;
-      priceLbl: string;
-      priceVal: string;
-      lineLbl: string;
-    };
     faqs: Array<{ q: string; a: string }>;
   }
 > = {
@@ -141,28 +128,6 @@ const CONTENT_I18N: Record<
         link: 'Hemen ara',
       },
     ],
-    aboutFeatures: [
-      {
-        title: 'Bireysel Seyahatlerde Acente Güvencesi',
-        desc: 'Infinitive Travel güvencesiyle Kazakistan, Türkiye, Orta Asya ve Avrupa başta olmak üzere dünya genelinde kesintisiz 7/24 seyahat danışmanlığı sunuyoruz.',
-      },
-      {
-        title: 'Kurumsal Seyahat Portalı',
-        desc: 'Şirketiniz için yönetici onay akışları, seyahat politikası & bütçe limitleri ve departman bazlı şeffaf faturalandırma raporlarıyla iş seyahatlerini kolayca yönetin.',
-      },
-    ],
-    boarding: {
-      fromLbl: 'NEREDEN',
-      toLbl: 'NEREYE',
-      fromSub: 'Bulunduğunuz yer',
-      toSub: 'Hayalinizdeki yer',
-      paxLbl: 'YOLCU',
-      paxVal: 'Siz',
-      supLbl: 'DESTEK',
-      priceLbl: 'FİYAT',
-      priceVal: 'En uygun',
-      lineLbl: '7/24 HAT',
-    },
     faqs: FAQ_ITEMS,
   },
   EN: {
@@ -242,28 +207,6 @@ const CONTENT_I18N: Record<
         link: 'Call now',
       },
     ],
-    aboutFeatures: [
-      {
-        title: 'Trusted Agency Support for Travelers',
-        desc: 'Backed by Infinitive Travel, we provide 24/7 travel assistance across Kazakhstan, Turkey, Central Asia, Europe, and worldwide.',
-      },
-      {
-        title: 'Corporate Travel Management Portal',
-        desc: 'Streamline business travel with manager approval workflows, policy & budget limits, and department-level billing reports.',
-      },
-    ],
-    boarding: {
-      fromLbl: 'FROM',
-      toLbl: 'TO',
-      fromSub: 'Your current location',
-      toSub: 'Your dream destination',
-      paxLbl: 'PASSENGER',
-      paxVal: 'You',
-      supLbl: 'SUPPORT',
-      priceLbl: 'FARE',
-      priceVal: 'Best price',
-      lineLbl: '24/7 LINE',
-    },
     faqs: [
       {
         q: 'How can I book a flight ticket on FlyToAspan?',
@@ -375,28 +318,6 @@ const CONTENT_I18N: Record<
         link: 'Позвонить',
       },
     ],
-    aboutFeatures: [
-      {
-        title: 'Надежность и поддержка 24/7',
-        desc: 'С поддержкой Infinitive Travel обеспечиваем круглосуточное сопровождение путешественников в Казахстане, Турции, Центральной Азии и Европе.',
-      },
-      {
-        title: 'Корпоративный портал для бизнеса',
-        desc: 'Согласование командировок, контроль лимитов бюджета и прозрачная отчетность по отделам в одном кабинете.',
-      },
-    ],
-    boarding: {
-      fromLbl: 'ОТКУДА',
-      toLbl: 'КУДА',
-      fromSub: 'Ваше местоположение',
-      toSub: 'Отдых мечты',
-      paxLbl: 'ПАССАЖИР',
-      paxVal: 'Вы',
-      supLbl: 'ПОДДЕРЖКА',
-      priceLbl: 'ТАРИФ',
-      priceVal: 'Выгодный',
-      lineLbl: 'ЛИНИЯ 24/7',
-    },
     faqs: [
       {
         q: 'Как купить авиабилет на FlyToAspan?',
@@ -508,28 +429,6 @@ const CONTENT_I18N: Record<
         link: 'Қазір қоңырау шалу',
       },
     ],
-    aboutFeatures: [
-      {
-        title: 'Жеке саяхатта сенімді қолдау',
-        desc: 'Infinitive Travel кепілдігімен Қазақстан, Түркия, Орталық Азия және Еуропа бойынша 24/7 үздіксіз қолдау көрсетеміз.',
-      },
-      {
-        title: 'Корпоративтік саяхат порталы',
-        desc: 'Компанияңыз үшін басшылық мақұлдауы, бюджет лимиттері және бөлім бойынша ашық есептілікпен іссапарларды оңай басқарыңыз.',
-      },
-    ],
-    boarding: {
-      fromLbl: 'ҚАЙДАН',
-      toLbl: 'ҚАЙДА',
-      fromSub: 'Тұрған жеріңіз',
-      toSub: 'Армандағы демалыс',
-      paxLbl: 'ЖОЛАУШЫ',
-      paxVal: 'Сіз',
-      supLbl: 'ҚОЛДАУ',
-      priceLbl: 'БАҒА',
-      priceVal: 'Ең тиімді',
-      lineLbl: '24/7 ЖЕЛІ',
-    },
     faqs: [
       {
         q: 'FlyToAspan арқылы ұшақ билетін қалай сатып аламын?',
@@ -555,6 +454,48 @@ const CONTENT_I18N: Record<
   },
 };
 
+const FAQ_TOPICS = [
+  { id: 'all', icon: Grid2X2 },
+  { id: 'ticket', icon: Ticket },
+  { id: 'baggage', icon: Luggage },
+  { id: 'checkin', icon: Plane },
+] as const;
+
+const HOME_GUIDE = {
+  TR: {
+    lead: 'Türkiye ve Kazakistan arasında uçuş ve bilet desteği.',
+    individual: 'Bireysel seyahat', corporate: 'Kurumsal seyahat',
+    ticketLabel: 'UÇUŞ BİLETİ', from: 'İstanbul', to: 'Tokyo',
+    topics: ['Tümü', 'Bilet', 'Bagaj', 'Check-in'],
+    booking: 'Bilet İşlemleri',
+    purchase: { q: 'Uçak bileti nasıl alınır?', a: 'Arama kutusunda uçuş bilgilerinizi girerek uygun seferleri görüntüleyebilir, seçiminizi tamamlayarak biletinizi kolayca alabilirsiniz.' },
+    change: 'Biletimi nasıl değiştirebilirim?',
+    baggage: { q: 'Bagaj hakkımı nereden öğrenebilirim?', a: 'Seçtiğiniz uçuşun paket ayrıntılarında kabin ve kayıtlı bagaj haklarını görebilirsiniz.' },
+    checkin: 'Online check-in ne zaman açılır?',
+  },
+  EN: {
+    lead: 'Flight and ticket support between Türkiye and Kazakhstan.',
+    individual: 'Individual travel', corporate: 'Corporate travel',
+    ticketLabel: 'FLIGHT TICKET', from: 'Istanbul', to: 'Tokyo',
+    topics: ['All', 'Tickets', 'Baggage', 'Check-in'], booking: 'Manage Booking',
+    baggage: { q: 'Where can I check my baggage allowance?', a: 'Check the fare details for your selected flight to see cabin and checked baggage allowances.' },
+  },
+  RU: {
+    lead: 'Помощь с перелётами и билетами между Турцией и Казахстаном.',
+    individual: 'Индивидуальные поездки', corporate: 'Деловые поездки',
+    ticketLabel: 'АВИАБИЛЕТ', from: 'Стамбул', to: 'Токио',
+    topics: ['Все', 'Билеты', 'Багаж', 'Регистрация'], booking: 'Управление билетами',
+    baggage: { q: 'Где узнать норму багажа?', a: 'Нормы ручной клади и регистрируемого багажа указаны в условиях тарифа выбранного рейса.' },
+  },
+  KK: {
+    lead: 'Түркия мен Қазақстан арасындағы рейстер мен билеттер бойынша қолдау.',
+    individual: 'Жеке сапар', corporate: 'Іскерлік сапар',
+    ticketLabel: 'ӘУЕ БИЛЕТІ', from: 'Ыстамбұл', to: 'Токио',
+    topics: ['Барлығы', 'Билеттер', 'Жүк', 'Тіркелу'], booking: 'Билет операциялары',
+    baggage: { q: 'Жүк нормасын қайдан білуге болады?', a: 'Таңдаған рейстің тариф шарттарынан қол жүгі мен тіркелетін жүк нормасын көре аласыз.' },
+  },
+};
+
 export const HomeSections: React.FC<HomeSectionsProps> = ({
   lang,
   currency = 'TRY',
@@ -573,7 +514,16 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
   const [rightSlide, setRightSlide] = useState(0);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [destTab, setDestTab] = useState<'domestic' | 'intl'>('domestic');
-  const [openFaq, setOpenFaq] = useState<number>(0);
+  const [faqTopic, setFaqTopic] = useState<(typeof FAQ_TOPICS)[number]['id']>('all');
+  const [openFaq, setOpenFaq] = useState<string | null>('purchase');
+  const guide = HOME_GUIDE[lang];
+  const faqItems = [
+    { id: 'purchase', topic: 'ticket', ...(lang === 'TR' ? HOME_GUIDE.TR.purchase : loc.faqs[0]) },
+    { id: 'change', topic: 'ticket', ...loc.faqs[2], q: lang === 'TR' ? HOME_GUIDE.TR.change : loc.faqs[2].q },
+    { id: 'baggage', topic: 'baggage', ...guide.baggage },
+    { id: 'checkin', topic: 'checkin', ...loc.faqs[4], q: lang === 'TR' ? HOME_GUIDE.TR.checkin : loc.faqs[4].q },
+  ];
+  const visibleFaqs = faqItems.filter((item) => faqTopic === 'all' || item.topic === faqTopic);
 
   const liveCampaigns = liveCatalog?.coupons
     ? liveCatalog.coupons
@@ -1313,122 +1263,33 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
             <div>
               <div className="section-eyebrow">{t.aboutEyebrow}</div>
               <h2 className="about-h2">{t.aboutTitle}</h2>
-              <p className="about-lead">{t.aboutLead}</p>
-
-              <div className="about-feature">
-                <div className="about-feature-icon">
-                  <Building2 size={20} />
-                </div>
-                <div>
-                  <h4>{loc.aboutFeatures[0].title}</h4>
-                  <p>{loc.aboutFeatures[0].desc}</p>
-                </div>
-              </div>
-
-              <div className="about-feature">
-                <div className="about-feature-icon">
-                  <Briefcase size={20} />
-                </div>
-                <div>
-                  <h4>{loc.aboutFeatures[1].title}</h4>
-                  <p>{loc.aboutFeatures[1].desc}</p>
-                </div>
-              </div>
-
+              <p className="about-lead">{guide.lead}</p>
               <div className="about-actions">
-                <button
-                  type="button"
-                  className="u4-submit-btn"
-                  style={{ height: 48, padding: '0 24px', fontSize: 14 }}
-                  onClick={() => onNavigate('help')}
-                >
-                  {t.learnMore} <ChevronRight size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="gold-underline-link"
-                  style={{ color: 'var(--aspan-teal-deep)' }}
-                  onClick={() => onOpenAuth('login')}
-                >
-                  {t.corpInspect}
+                <a href="#search-hero" className="gold-underline-link">{guide.individual}</a>
+                <button type="button" className="gold-underline-link" onClick={() => onOpenAuth('login')}>
+                  {guide.corporate}
                 </button>
               </div>
             </div>
 
-            <div className="boarding-stage">
-              <div className="boarding-backing" aria-hidden="true" />
-              <div className="boarding-card">
-                <div className="boarding-top">
-                  <span style={{ fontSize: 13.5, letterSpacing: '0.16em' }}>FLYTOASPAN</span>
-                  <span style={{ fontSize: 10.5, letterSpacing: '0.14em', opacity: 0.92 }}>
-                    {t.boardingPass}
-                  </span>
+            <div className="home-ticket-stage" aria-hidden="true">
+              <div className="home-ticket">
+                <div className="home-ticket-header">
+                  <img src="/images/logo-dark.png" alt="" width={137} height={36} loading="lazy" />
+                  <span>{guide.ticketLabel}</span>
                 </div>
-
-                <div className="boarding-body">
-                  <div className="boarding-route">
-                    <div>
-                      <div className="boarding-meta-lbl">{loc.boarding.fromLbl}</div>
-                      <div className="boarding-code">{t.boardingFrom}</div>
-                      <div className="boarding-loc">{loc.boarding.fromSub}</div>
-                    </div>
-
-                    <div className="boarding-plane-line" aria-hidden="true">
-                      <span className="boarding-dash-side" />
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="#DDA838">
-                        <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" transform="rotate(90 12 12)" />
-                      </svg>
-                      <span className="boarding-dash-side" />
-                    </div>
-
-                    <div style={{ textAlign: 'right' }}>
-                      <div className="boarding-meta-lbl">{loc.boarding.toLbl}</div>
-                      <div className="boarding-code">{t.boardingTo}</div>
-                      <div className="boarding-loc">{loc.boarding.toSub}</div>
-                    </div>
+                <div className="home-ticket-route">
+                  <div className="home-ticket-airport">
+                    <strong>IST</strong>
+                    <span>{guide.from}</span>
                   </div>
-
-                  <div className="boarding-meta-grid">
-                    <div>
-                      <div className="boarding-meta-lbl">{loc.boarding.paxLbl}</div>
-                      <div className="boarding-meta-val">{loc.boarding.paxVal}</div>
-                    </div>
-                    <div>
-                      <div className="boarding-meta-lbl">{loc.boarding.supLbl}</div>
-                      <div className="boarding-meta-val">7/24</div>
-                    </div>
-                    <div>
-                      <div className="boarding-meta-lbl">{loc.boarding.priceLbl}</div>
-                      <div className="boarding-meta-val">
-                        {loc.boarding.priceVal}
-                      </div>
-                    </div>
+                  <span className="home-ticket-flight"><Plane size={24} strokeWidth={1.7} /></span>
+                  <div className="home-ticket-airport">
+                    <strong>HND</strong>
+                    <span>{guide.to}</span>
                   </div>
                 </div>
-
-                <div className="boarding-tear" />
-
-                <div className="boarding-stub">
-                  <svg width="196" height="42" viewBox="0 0 196 42" aria-hidden="true">
-                    {[
-                      0, 3, 7, 10, 15, 18, 21, 26, 29, 34, 38, 41, 45, 50, 53, 57, 62, 65, 69, 74,
-                      77, 81, 86, 90, 93, 98, 101, 105, 110, 114, 117, 122, 126, 129, 134, 138, 141,
-                      146, 149, 154, 158, 161, 166, 170, 174, 178, 183, 186, 190, 194,
-                    ].map((x, idx) => (
-                      <rect
-                        key={x}
-                        x={x}
-                        y="0"
-                        width={idx % 4 === 0 ? 2.6 : idx % 2 === 0 ? 1.6 : 1}
-                        height="42"
-                        fill="#0B2233"
-                      />
-                    ))}
-                  </svg>
-                  <div style={{ textAlign: 'right' }}>
-                    <div className="boarding-phone">{PHONE_SHORT}</div>
-                  </div>
-                </div>
+                <div className="home-ticket-foil" />
               </div>
             </div>
           </div>
@@ -1452,53 +1313,59 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
         </div>
       </section>
 
-      {/* 10. FAQ ACCORDION */}
-      <section className="faq-section">
+      <section className="faq-section home-faq" aria-labelledby="home-faq-title">
         <div className="container">
-          <div className="faq-grid">
-            <div className="faq-sticky">
-              <h2 className="faq-big-title">
-                {t.faqTitle1}
-                <span>{t.faqTitle2}</span>
-              </h2>
-              <div className="faq-big-qmark" aria-hidden="true">
-                ?
-              </div>
+          <h2 className="faq-big-title" id="home-faq-title">
+            {t.faqTitle1}{' '}<span>{t.faqTitle2}</span>
+          </h2>
+
+          <div className="home-faq-layout">
+            <div className="home-faq-topics" role="group" aria-labelledby="home-faq-title">
+              {FAQ_TOPICS.map(({ id, icon: Icon }, index) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={faqTopic === id}
+                  onClick={() => {
+                    setFaqTopic(id);
+                    setOpenFaq(null);
+                  }}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  {guide.topics[index]}
+                </button>
+              ))}
             </div>
 
             <div>
-              {loc.faqs.map((item, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div key={item.q} className="faq-item">
-                    <button
-                      type="button"
-                      className={`faq-q-btn ${isOpen ? 'open' : ''}`}
-                      onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                    >
-                      <span>{item.q}</span>
-                      <span className="faq-plus">{isOpen ? '−' : '+'}</span>
-                    </button>
-                    {isOpen && <div className="faq-a">{item.a}</div>}
-                  </div>
-                );
-              })}
-
-              <div className="faq-cta-bar">
-                <div>
-                  <div className="faq-cta-title">{t.faqCtaTitle}</div>
-                  <div className="faq-cta-sub">{t.faqCtaSub}</div>
-                </div>
-                <div className="faq-cta-btns">
-                  <a href={PHONE_HREF} className="btn-white-pill">
-                    <Phone size={15} color="#00A8B5" />
-                    {PHONE_DISPLAY}
-                  </a>
-                  <a href={WA_HREF} target="_blank" rel="noreferrer" className="btn-wa-pill">
-                    <MessageCircle size={15} />
-                    WhatsApp
-                  </a>
-                </div>
+              <div className="home-faq-answers">
+                {visibleFaqs.map((item) => {
+                  const isOpen = openFaq === item.id;
+                  const answerId = `home-faq-answer-${item.id}`;
+                  return (
+                    <div key={item.id} className="home-faq-item">
+                      <button
+                        type="button"
+                        className={`faq-q-btn ${isOpen ? 'open' : ''}`}
+                        aria-expanded={isOpen}
+                        aria-controls={answerId}
+                        onClick={() => setOpenFaq(isOpen ? null : item.id)}
+                      >
+                        <span>{item.q}</span>
+                        <span className="faq-plus" aria-hidden="true">{isOpen ? '−' : '+'}</span>
+                      </button>
+                      <div id={answerId} className="faq-a" hidden={!isOpen}>{item.a}</div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="home-faq-support">
+                <button type="button" onClick={() => onNavigate('booking-ops')}>
+                  <Ticket size={17} aria-hidden="true" /> {guide.booking}
+                </button>
+                <a href={WA_HREF} target="_blank" rel="noreferrer">
+                  <MessageCircle size={17} aria-hidden="true" /> WhatsApp
+                </a>
               </div>
             </div>
           </div>
