@@ -20,6 +20,7 @@ import {
 import { AIRPORTS, Airport } from '../data/mockData';
 import { addCalendarDays, fromCalendarDate, toCalendarDate } from '../data/calendarDates';
 import { TRANSLATIONS } from '../i18n/translations';
+import { HeroFlightMap } from './HeroFlightMap';
 import {
   FlightSearchQuery,
   HotelSearchQuery,
@@ -49,6 +50,32 @@ function getMonthCells(year: number, month: number) {
   for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, month, d));
   return cells;
 }
+
+const PROMO_IMAGES: Record<SearchTab, string> = {
+  flight:
+    'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1000&q=85',
+  hotel:
+    'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=900&q=85',
+  tour:
+    '/images/almaty.jpg',
+};
+
+// High-altitude commercial aircraft in-flight photography for every destination route
+const FLIGHT_DEST_IMAGES: Record<string, string> = {
+  IST: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1000&q=85',
+  SAW: 'https://images.unsplash.com/photo-1529074963764-98f45c47344b?auto=format&fit=crop&w=1000&q=85',
+  AYT: 'https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=1000&q=85',
+  ALA: 'https://images.unsplash.com/photo-1540339832862-474599807836?auto=format&fit=crop&w=1000&q=85',
+  NQZ: 'https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=1000&q=85',
+  LHR: 'https://images.unsplash.com/photo-1529074963764-98f45c47344b?auto=format&fit=crop&w=1000&q=85',
+  CDG: 'https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=1000&q=85',
+  AMS: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1000&q=85',
+  FCO: 'https://images.unsplash.com/photo-1540339832862-474599807836?auto=format&fit=crop&w=1000&q=85',
+  DXB: 'https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=1000&q=85',
+  ADB: 'https://images.unsplash.com/photo-1529074963764-98f45c47344b?auto=format&fit=crop&w=1000&q=85',
+  ESB: 'https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=1000&q=85',
+  TZX: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1000&q=85',
+};
 
 export const HeroSearch: React.FC<HeroSearchProps> = ({
   lang,
@@ -402,6 +429,8 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     </button>
   );
 
+  const tourTabLabel = lang === 'EN' ? 'Package Tours' : lang === 'RU' ? 'Пакетные туры' : lang === 'KK' ? 'Тур пакеттері' : 'Paket Turlar';
+
   return (
     <section className="hero-section" id="search-hero">
       <div className="container hero-intro">
@@ -411,6 +440,12 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
         <p className="hero-intro-market">
           {lang === 'EN' ? 'Türkiye & Kazakhstan' : lang === 'RU' ? 'Турция и Казахстан' : lang === 'KK' ? 'Түркия және Қазақстан' : 'Türkiye ve Kazakistan'}
         </p>
+      </div>
+
+      <div className="container">
+        <div className="hero-map-band">
+          <HeroFlightMap />
+        </div>
       </div>
 
       {/* Main White Search Widget Card */}
@@ -456,7 +491,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                 }}
               >
                 <Compass size={17} />
-                <span>{lang === 'EN' ? 'Package Tours' : lang === 'RU' ? 'Пакетные туры' : lang === 'KK' ? 'Тур пакеттері' : 'Paket Turlar'}</span>
+                <span>{tourTabLabel}</span>
               </button>
             </div>
 
@@ -1094,7 +1129,21 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
               </button>
             </div>
           </div>
-
+          <div className="u4-promo-card" key={`${activeTab}-${flightQuery.toCode}`}>
+            <img
+              src={(activeTab === 'flight' ? FLIGHT_DEST_IMAGES[flightQuery.toCode] : undefined) ?? PROMO_IMAGES[activeTab]}
+              alt=""
+              className="u4-promo-bg promo-anim-img"
+            />
+            <div className="u4-promo-overlay" />
+            <div className="u4-promo-top">
+              <span className="u4-promo-route-chip">
+                {activeTab === 'flight' ? (
+                  <>{fromAirport.code} <Plane size={11} aria-hidden="true" /> {toAirport.code}</>
+                ) : activeTab === 'hotel' ? t.tabHotel : tourTabLabel}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </section>

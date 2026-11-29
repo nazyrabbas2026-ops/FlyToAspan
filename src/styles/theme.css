@@ -963,10 +963,13 @@ img {
 
 .hero-map-band {
   position: relative;
-  height: clamp(132px, 15.3vw, 232px);
+  height: clamp(114px, 14vw, 202px);
   display: flex;
   justify-content: center;
-  margin-bottom: 8px;
+  margin-bottom: 22px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 57% 45%, #174c49, #082929 80%);
 }
 
 .hero-map-band::before {
@@ -1139,7 +1142,7 @@ img {
   box-shadow: var(--shadow-search);
   padding: 20px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 26%);
   gap: 20px;
 }
 
@@ -1519,7 +1522,7 @@ img {
   justify-content: space-between;
   padding: 18px;
   color: #ffffff;
-  background-color: var(--aspan-dark);
+  background: #143d3b url('/images/almaty.jpg') center / cover no-repeat;
 }
 
 .u4-promo-bg {
@@ -1549,6 +1552,7 @@ img {
 .u4-promo-route-chip {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   padding: 5px 11px;
   border-radius: var(--radius-pill);
   background: rgba(6, 25, 36, 0.72);
@@ -4765,6 +4769,9 @@ img {
   }
   .mobile-menu-btn {
     display: inline-flex;
+  }
+  .u4-card {
+    grid-template-columns: minmax(0, 1fr);
   }
   .u4-promo-card {
     min-height: 220px;
