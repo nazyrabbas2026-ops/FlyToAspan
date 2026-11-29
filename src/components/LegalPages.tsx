@@ -556,7 +556,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
                   </div>
                 </div>
               </div>
-              <a href="tel:+905314606175" className="btn-gold-nav" style={{ height: 40 }}>
+              <a href="tel:+77079917383" className="btn-gold-nav" style={{ height: 40 }}>
                 <Phone size={15} />
                 {PHONE_DISPLAY}
               </a>

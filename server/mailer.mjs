@@ -70,7 +70,7 @@ function wrapBrandedEmail(title, bodyHtml) {
       ${bodyHtml}
     </div>
     <div style="background:#F8FAFC;border-top:1px solid #E2E8F0;padding:14px 28px;font-size:12px;color:#64748B;">
-      FlyToAspan 7/24 Destek: +90 531 460 61 75 · destek@flytoaspan.com
+      FlyToAspan 7/24 Destek: +7 707 991 73 83 · destek@flytoaspan.com
     </div>
   </div>
 </body>

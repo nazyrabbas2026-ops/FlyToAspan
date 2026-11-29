@@ -3570,6 +3570,15 @@ img {
   color: rgba(255, 255, 255, 0.56);
 }
 
+.uff-company-details {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.72);
+  overflow-wrap: anywhere;
+}
+
 .uff-socials {
   display: flex;
   align-items: center;

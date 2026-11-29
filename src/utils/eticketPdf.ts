@@ -665,7 +665,7 @@ export function buildBrandedEticketHtml(
     </div>
 
     <div class="footer">
-      <div><strong>FlyToAspan by Infinitive Travel</strong> · 7/24 Destek: +90 531 460 61 75</div>
+      <div><strong>FlyToAspan by Infinitive Travel</strong> · 7/24 Destek: +7 707 991 73 83</div>
       <div>destek@flytoaspan.com · Türkiye &amp; Kazakistan Seyahat Portalı</div>
     </div>
   </div>
@@ -873,7 +873,7 @@ export function buildBoardingPassHtml(
     </div>
     <div class="foot">
       <span>✓ ${escapeHtml(lang === 'EN' ? 'Official Airline-Issued Boarding Pass' : lang === 'RU' ? 'Официальный посадочный талон авиакомпании' : lang === 'KK' ? 'Әуекомпанияның ресми отырғызу талоны' : 'Havayolunun Resmi Biniş Kartı (Havalimanı geçerlidir)')}</span>
-      <span>FlyToAspan 7/24: +90 531 460 61 75</span>
+      <span>FlyToAspan 7/24: +7 707 991 73 83</span>
     </div>
   </div>
 </body>

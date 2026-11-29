@@ -26,7 +26,6 @@ interface FooterProps {
 const FOOTER_LINKS_I18N: Record<
   LangCode,
   {
-    locations: string;
     corpLinks: [string, string, string, string];
     srvLinks: [string, string, string, string];
     privLinks: [string, string, string, string];
@@ -34,7 +33,6 @@ const FOOTER_LINKS_I18N: Record<
   }
 > = {
   TR: {
-    locations: 'Infinitive Travel · Almatı, Kazakistan & İstanbul, Türkiye',
     corpLinks: ['Hakkımızda', 'Kampanyalar', 'Online Check-In', 'Yardım & SSS'],
     srvLinks: [
       'Yurt İçi & Yurt Dışı Uçak Bileti',
@@ -51,7 +49,6 @@ const FOOTER_LINKS_I18N: Record<
     sslNote: 'FlyToAspan by Infinitive Travel — 3D Secure 256-Bit SSL Koruma',
   },
   EN: {
-    locations: 'Infinitive Travel · Almaty, Kazakhstan & Istanbul, Turkey',
     corpLinks: ['About Us', 'Deals & Offers', 'Online Check-In', 'Help & FAQ'],
     srvLinks: [
       'Domestic & International Flights',
@@ -68,7 +65,6 @@ const FOOTER_LINKS_I18N: Record<
     sslNote: 'FlyToAspan by Infinitive Travel — 3D Secure 256-Bit SSL Protection',
   },
   RU: {
-    locations: 'Infinitive Travel · Алматы, Казахстан и Стамбул, Турция',
     corpLinks: ['О компании', 'Акции и скидки', 'Онлайн-регистрация', 'Помощь и FAQ'],
     srvLinks: [
       'Внутренние и международные авиабилеты',
@@ -85,7 +81,6 @@ const FOOTER_LINKS_I18N: Record<
     sslNote: 'FlyToAspan by Infinitive Travel — Защита 3D Secure 256-Bit SSL',
   },
   KK: {
-    locations: 'Infinitive Travel · Алматы, Қазақстан және Ыстамбұл, Түркия',
     corpLinks: ['Біз туралы', 'Науқандар', 'Онлайн тіркелу', 'Көмек және Сұрақтар'],
     srvLinks: [
       'Ішкі және халықаралық әуе билеттері',
@@ -111,7 +106,8 @@ const PREFOOTER_I18N: Record<
     vipSupport: string;
     waCta: string;
     pillars: [string, string][];
-    registryLine: string;
+    companyCountries: [string, string];
+    taxNumberLabel: string;
   }
 > = {
   TR: {
@@ -125,7 +121,8 @@ const PREFOOTER_I18N: Record<
       ['Çoklu Döviz & Şeffaf Fiyat', 'TRY ₺, USD $, EUR €, KZT ₸ ve RUB ₽ ile şeffaf, gizli ücretsiz fiyatlar'],
       ['Bilet işlemleri', 'Rezervasyon koduyla uçuş taleplerini takip etme'],
     ],
-    registryLine: 'Ticari Ünvan: Infinitive Travel · Kazakistan & Türkiye Seyahat Hizmetleri',
+    companyCountries: ['Türkiye', 'Kazakistan'],
+    taxNumberLabel: 'Vergi No',
   },
   EN: {
     eyebrow: 'INFINITIVE TRAVEL · GLOBAL AVIATION & HOSPITALITY NETWORK',
@@ -138,7 +135,8 @@ const PREFOOTER_I18N: Record<
       ['Multi-Currency & Transparent Fares', 'Clear fares in TRY ₺, USD $, EUR €, KZT ₸ and RUB ₽ with no hidden fees'],
       ['Ticket services', 'Track flight requests with your booking code'],
     ],
-    registryLine: 'Legal Entity: Infinitive Travel · Kazakhstan & Turkey Travel Services',
+    companyCountries: ['Türkiye', 'Kazakhstan'],
+    taxNumberLabel: 'Tax ID',
   },
   RU: {
     eyebrow: 'INFINITIVE TRAVEL · МЕЖДУНАРОДНАЯ СЕТЬ АВИАЦИИ И ОТЕЛЕЙ',
@@ -151,7 +149,8 @@ const PREFOOTER_I18N: Record<
       ['Мультивалютность и честные цены', 'Прозрачные тарифы в TRY ₺, USD $, EUR €, KZT ₸ и RUB ₽ без скрытых сборов'],
       ['Операции с билетом', 'Отслеживание заявок по коду бронирования'],
     ],
-    registryLine: 'Юр. лицо: Infinitive Travel · Туристические услуги Казахстан и Турция',
+    companyCountries: ['Турция', 'Казахстан'],
+    taxNumberLabel: 'Налоговый номер',
   },
   KK: {
     eyebrow: 'INFINITIVE TRAVEL · ХАЛЫҚАРАЛЫҚ ӘУЕ ЖӘНЕ ҚОНАҚҮЙ ЖЕЛІСІ',
@@ -164,7 +163,8 @@ const PREFOOTER_I18N: Record<
       ['Көп валюта және ашық баға', 'TRY ₺, USD $, EUR €, KZT ₸ және RUB ₽ бойынша жасырын төлемсіз бағалар'],
       ['Билет операциялары', 'Брондау коды арқылы өтінімдерді бақылау'],
     ],
-    registryLine: 'Заңды тұлға: Infinitive Travel · Қазақстан және Түркия саяхат қызметтері',
+    companyCountries: ['Түркия', 'Қазақстан'],
+    taxNumberLabel: 'Салық нөмірі',
   },
 };
 
@@ -317,9 +317,6 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onJ
                 {PHONE_DISPLAY}
               </a>
               <div className="uff-contact-line">info@flytoaspan.com</div>
-              <div className="uff-contact-line" style={{ fontSize: 12, opacity: 0.72 }}>
-                {fl.locations}
-              </div>
             </div>
 
             <div>
@@ -473,7 +470,17 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onJ
           <div className="uff-bottom">
             <div>
               <div>{t.rights}</div>
-              <div style={{ fontSize: 11.5, opacity: 0.72, marginTop: 4 }}>{pf.registryLine}</div>
+              <div className="uff-company-details">
+                <div>
+                  <strong>{pf.companyCountries[0]} · INFINITIVE TRAVEL EMLAK YATIRIM VE DANIŞMANLIK ŞİRKETİ</strong>
+                  <div>Cumhuriyet Mah. Keykubat Bulv. No:221C</div>
+                  <div>{pf.taxNumberLabel} · 2620629662</div>
+                </div>
+                <div>
+                  <strong>{pf.companyCountries[1]} · ИП FAINA TRAVEL</strong>
+                  <div>Енбекшиказахский район, Байдибек би, улица Оразбекова, дом 6</div>
+                </div>
+              </div>
             </div>
             <div className="uff-socials">
               <a
@@ -499,7 +506,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onJ
         </div>
       </footer>
 
-      {/* Floating Phone (+90 531 460 61 75), WhatsApp & Scroll-to-Top */}
+      {/* Floating contact controls */}
       <div className="floating-stack">
         <a href={PHONE_HREF} className="float-item" aria-label="Telefonla Ara">
           <span className="float-label">{PHONE_SHORT}</span>

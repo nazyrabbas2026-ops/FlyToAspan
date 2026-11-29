@@ -14,10 +14,10 @@ export const LANGUAGES: LanguageOption[] = [
   { code: 'KK', label: 'KK', nativeName: 'Қазақша', flag: '🇰🇿' },
 ];
 
-export const PHONE_DISPLAY = '+90 531 460 61 75';
-export const PHONE_SHORT = '0531 460 61 75';
-export const PHONE_HREF = 'tel:+905314606175';
-export const WA_HREF = 'https://wa.me/905314606175';
+export const PHONE_DISPLAY = '+7 707 991 73 83';
+export const PHONE_SHORT = '+7 707 991 73 83';
+export const PHONE_HREF = 'tel:+77079917383';
+export const WA_HREF = 'https://wa.me/77079917383';
 
 export interface Dictionary {
   nav: {
