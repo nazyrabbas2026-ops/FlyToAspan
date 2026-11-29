@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroSearch } from './components/HeroSearch';
 import { HomeSections } from './components/HomeSections';
@@ -92,6 +92,8 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<SearchTab>('flight');
   const [initialDate] = useState(() => toCalendarDate(new Date()));
   const isStandaloneAdmin = page === 'admin' || page === 'developer' || isAdminSubdomain;
+  const openingProgress = useRef<HTMLSpanElement>(null);
+  const openingTrack = useRef<HTMLSpanElement>(null);
   const [showOpening, setShowOpening] = useState(() => {
     if (isStandaloneAdmin || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     try {
@@ -121,12 +123,32 @@ export const App: React.FC = () => {
     document.body.style.overflow = 'hidden';
     const dismiss = () => setShowOpening(false);
     const timeout = window.setTimeout(dismiss, 3250);
+    const progressDuration = 2500;
+    const startedAt = performance.now();
+    const progressLabel = openingProgress.current;
+    const trackAnimation = openingTrack.current?.getAnimations?.()[0];
+    let frame = 0;
+    let lastPercentage = 0;
+
+    const updateProgress = (now: number) => {
+      const trackTime = trackAnimation?.currentTime;
+      const elapsed = typeof trackTime === 'number' ? trackTime : now - startedAt;
+      const percentage = Math.min(100, Math.max(lastPercentage, Math.floor((elapsed / progressDuration) * 100)));
+      if (progressLabel && percentage !== lastPercentage) {
+        progressLabel.textContent = `${percentage}%`;
+        lastPercentage = percentage;
+      }
+      if (percentage < 100) frame = window.requestAnimationFrame(updateProgress);
+    };
+    if (progressLabel) frame = window.requestAnimationFrame(updateProgress);
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') dismiss();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.clearTimeout(timeout);
+      window.cancelAnimationFrame(frame);
       window.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = previousOverflow;
     };
@@ -393,7 +415,10 @@ export const App: React.FC = () => {
               alt=""
               fetchPriority="high"
             />
-            <span className="kv-splash-complete">100%</span>
+            <span className="kv-splash-progress">
+              <span ref={openingProgress} className="kv-splash-count">0%</span>
+              <span className="kv-splash-track"><span ref={openingTrack} /></span>
+            </span>
           </span>
           <span className="kv-splash-skip">{openingSkipLabel}</span>
         </button>
