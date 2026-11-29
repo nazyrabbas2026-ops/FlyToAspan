@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, Briefcase, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { LangCode, UserProfile } from '../types';
 import { api, ApiError, apiMessage } from '../data/api';
+import { hrefForPage } from '../data/routes';
 
 interface AuthModalsProps {
   lang?: LangCode;
@@ -356,14 +357,21 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
           >
             {ui.individualTab}
           </button>
-          <button
-            type="button"
-            className={`uf-cabin-btn ${accountType === 'corporate' ? 'active' : ''}`}
-            onClick={() => setAccountType('corporate')}
-          >
-            <Briefcase size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-            {ui.corporateTab}
-          </button>
+          {mode === 'login' ? (
+            <a href={hrefForPage('admin')} className="uf-cabin-btn auth-corporate-link">
+              <Briefcase size={13} aria-hidden="true" />
+              {ui.corpLoginTitle}
+            </a>
+          ) : (
+            <button
+              type="button"
+              className={`uf-cabin-btn ${accountType === 'corporate' ? 'active' : ''}`}
+              onClick={() => setAccountType('corporate')}
+            >
+              <Briefcase size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+              {ui.corporateTab}
+            </button>
+          )}
         </div>
 
         {error && <p className="form-action-error" role="alert">{error}</p>}
@@ -730,7 +738,10 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => onSwitchMode('login')}
+                onClick={() => {
+                  setAccountType('individual');
+                  onSwitchMode('login');
+                }}
                 style={{
                   border: 'none',
                   background: 'none',
