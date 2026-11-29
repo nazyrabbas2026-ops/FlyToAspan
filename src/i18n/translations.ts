@@ -153,6 +153,10 @@ export interface Dictionary {
     rights: string;
     cookieTitle: string;
     cookieText: string;
+    cookieAnalytics: string;
+    cookieManage: string;
+    cookieSave: string;
+    cookieBack: string;
     reject: string;
     accept: string;
     supportBadge: string;
@@ -285,9 +289,13 @@ export const TRANSLATIONS: Record<LangCode, Dictionary> = {
       privacy: 'Gizlilik ve Güvenlik',
       rights: '© 2026 FlyToAspan by Infinitive Travel · Tüm hakları saklıdır.',
       cookieTitle: 'Çerez tercihleri',
-      cookieText: 'FlyToAspan deneyiminizi iyileştirmek ve en uygun uçuş fiyatlarını anlık sunabilmek için çerezler kullanıyoruz.',
-      reject: 'Reddet',
-      accept: 'Kabul Et',
+      cookieText: 'Güvenli oturum ve site tercihleri için tarayıcınızda bilgi saklıyoruz. Site kullanımını ölçen analitik isteğe bağlıdır.',
+      cookieAnalytics: 'Site kullanımını ölçmeye izin ver',
+      cookieManage: 'Tercihleri yönet',
+      cookieSave: 'Tercihleri kaydet',
+      cookieBack: 'Geri',
+      reject: 'Gerekli olmayanları reddet',
+      accept: 'Tümünü kabul et',
       supportBadge: '7/24 Destek',
     },
   },
@@ -416,9 +424,13 @@ export const TRANSLATIONS: Record<LangCode, Dictionary> = {
       privacy: 'Privacy & Security',
       rights: '© 2026 FlyToAspan by Infinitive Travel · All rights reserved.',
       cookieTitle: 'Cookie preferences',
-      cookieText: 'We use cookies to improve your FlyToAspan experience and display live flight fares.',
-      reject: 'Decline',
-      accept: 'Accept',
+      cookieText: 'We store information in your browser for secure sessions and site preferences. Usage analytics is optional.',
+      cookieAnalytics: 'Allow usage analytics',
+      cookieManage: 'Manage preferences',
+      cookieSave: 'Save preferences',
+      cookieBack: 'Back',
+      reject: 'Reject optional',
+      accept: 'Accept all',
       supportBadge: '24/7 Support',
     },
   },
@@ -547,9 +559,13 @@ export const TRANSLATIONS: Record<LangCode, Dictionary> = {
       privacy: 'Безопасность и данные',
       rights: '© 2026 FlyToAspan by Infinitive Travel · Все права защищены.',
       cookieTitle: 'Настройки cookie',
-      cookieText: 'Мы используем файлы cookie для улучшения работы сервиса и показа актуальных тарифов.',
-      reject: 'Отклонить',
-      accept: 'Принять',
+      cookieText: 'Мы сохраняем в браузере данные для безопасного входа и настроек сайта. Аналитика использования необязательна.',
+      cookieAnalytics: 'Разрешить аналитику',
+      cookieManage: 'Управлять настройками',
+      cookieSave: 'Сохранить настройки',
+      cookieBack: 'Назад',
+      reject: 'Отклонить необязательные',
+      accept: 'Принять все',
       supportBadge: 'Поддержка 24/7',
     },
   },
@@ -678,9 +694,13 @@ export const TRANSLATIONS: Record<LangCode, Dictionary> = {
       privacy: 'Құпиялылық және қауіпсіздік',
       rights: '© 2026 FlyToAspan by Infinitive Travel · Барлық құқықтар қорғалған.',
       cookieTitle: 'Cookie баптаулары',
-      cookieText: 'FlyToAspan қызметін жақсарту және нақты бағаларды көрсету үшін cookie файлдарын қолданамыз.',
-      reject: 'Бас тарту',
-      accept: 'Қабылдау',
+      cookieText: 'Қауіпсіз кіру және сайт баптаулары үшін ақпаратты браузерде сақтаймыз. Сайтты пайдалану аналитикасы міндетті емес.',
+      cookieAnalytics: 'Аналитикаға рұқсат беру',
+      cookieManage: 'Баптауларды басқару',
+      cookieSave: 'Баптауларды сақтау',
+      cookieBack: 'Артқа',
+      reject: 'Міндетті еместерін қабылдамау',
+      accept: 'Барлығын қабылдау',
       supportBadge: '24/7 Қолдау',
     },
   },

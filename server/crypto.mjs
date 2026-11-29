@@ -87,7 +87,7 @@ export function encryptPii(plaintext, key) {
   if (typeof plaintext !== 'string' || !plaintext.trim()) return plaintext ?? '';
   if (isEncryptedPii(plaintext)) return plaintext;
   const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const cipher = createCipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
   const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
   return `${ENC_PREFIX}${iv.toString('base64')}:${tag.toString('base64')}:${ciphertext.toString('base64')}`;
@@ -102,7 +102,7 @@ export function decryptPii(value, key) {
     const iv = Buffer.from(parts[0], 'base64');
     const tag = Buffer.from(parts[1], 'base64');
     const ciphertext = Buffer.from(parts[2], 'base64');
-    const decipher = createDecipheriv('aes-256-gcm', key, iv);
+    const decipher = createDecipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
     decipher.setAuthTag(tag);
     return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
   } catch {
@@ -211,7 +211,7 @@ export function buildOtpAuthUri({ email, secret, issuer = 'FlyToAspan' }) {
 export function encryptBufferEnvelope(plainBuffer, rawKey) {
   const key = Buffer.isBuffer(rawKey) ? rawKey : normalizeKeyMaterial(rawKey);
   const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const cipher = createCipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
   const encrypted = Buffer.concat([cipher.update(plainBuffer), cipher.final()]);
   const tag = cipher.getAuthTag();
   const sha256 = createHash('sha256').update(plainBuffer).digest('hex');
@@ -232,7 +232,7 @@ export function decryptBufferEnvelope(envelopeJson, rawKey) {
   if (parsed?.format !== 'flytoaspan-backup-v1' || parsed?.alg !== 'aes-256-gcm') {
     throw new Error('Geçersiz veya desteklenmeyen yedek dosyası biçimi.');
   }
-  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(parsed.iv, 'base64'));
+  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(parsed.iv, 'base64'), { authTagLength: 16 });
   decipher.setAuthTag(Buffer.from(parsed.tag, 'base64'));
   const plain = Buffer.concat([decipher.update(Buffer.from(parsed.data, 'base64')), decipher.final()]);
   const actualHash = createHash('sha256').update(plain).digest('hex');

@@ -1,13 +1,15 @@
 import { test, expect } from '@playwright/test';
 
 async function waitSplashGone(page: import('@playwright/test').Page) {
-  const splash = page.locator('.aspan-splash, .splash-screen');
-  if (await splash.count()) {
-    await splash.first().waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
-  }
+  await page.locator('.kv-splash-overlay').waitFor({ state: 'hidden' });
 }
 
 test.describe('2. Butonlar, Formlar, Gezinme, Çerezler, Dil/Kur ve Erişilebilirlik', () => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    if (testInfo.title.startsWith('Cookie preference:')) return;
+    await page.addInitScript(() => localStorage.setItem('flytoaspan_cookie_preference_v2', 'rejected'));
+  });
+
   test('Direct URLs, reload, browser back/forward, tabs and mobile drawer', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
@@ -53,40 +55,59 @@ test.describe('2. Butonlar, Formlar, Gezinme, Çerezler, Dil/Kur ve Erişilebili
     expect(retiredTransfer?.status()).toBe(404);
   });
 
-  test('Cookie preference: reject, reload, reopen from footer, accept & persist', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
+  test('Cookie preference: opt in, withdraw, and persist without a tracking request before consent', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    let analyticsRequests = 0;
+    await page.route('**/api/analytics/event', async (route) => {
+      analyticsRequests += 1;
+      await route.fulfill({ status: 204 });
+    });
+
+    // Previous acceptance did not always reflect the checkbox. Ask again.
+    await page.addInitScript(() => {
+      localStorage.setItem('flytoaspan_cookie_preference_v1', 'accepted');
+      localStorage.setItem('flytoaspan_cookie_analytics_v1', '1');
+    });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await waitSplashGone(page);
-    await page.evaluate(() => localStorage.removeItem('flytoaspan_cookie_preference_v1'));
+
+    const panel = page.getByRole('region', { name: 'Çerez tercihleri' });
+    const preferences = page.locator('footer').getByRole('button', { name: 'Çerez tercihleri', exact: true });
+    const save = panel.getByRole('button', { name: 'Tercihleri kaydet' });
+
+    await expect(panel).toBeInViewport();
+    await expect(panel.getByRole('button', { name: 'Tümünü kabul et' })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Gerekli olmayanları reddet' })).toBeVisible();
+    await panel.getByRole('button', { name: 'Tercihleri yönet' }).click();
+    const analytics = panel.getByRole('checkbox');
+    await expect(analytics).not.toBeChecked();
+    await save.click();
+    await expect(panel).toBeHidden();
+
     await page.reload({ waitUntil: 'domcontentloaded' });
     await waitSplashGone(page);
+    await expect(panel).toBeHidden();
+    expect(analyticsRequests).toBe(0);
 
-    // Scroll > 220px to show cookie banner
-    await page.evaluate(() => window.scrollTo(0, 420));
-    const dialog = page.locator('.cookie-toast');
-    await expect(dialog).toBeVisible();
-
-    // Reject
-    await dialog.locator('.cookie-btn-ghost').click();
-    await expect(dialog).toBeHidden();
-    expect(await page.evaluate(() => localStorage.getItem('flytoaspan_cookie_preference_v1'))).toBe('rejected');
-
-    // Reload -> stays hidden
+    await preferences.click();
+    await analytics.check();
+    await save.click();
+    const analyticsRequest = page.waitForRequest('**/api/analytics/event');
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.evaluate(() => window.scrollTo(0, 420));
-    await page.waitForTimeout(300);
-    await expect(dialog).toBeHidden();
+    await analyticsRequest;
+    await waitSplashGone(page);
 
-    // Reopen from footer and switch to Accept
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await page.locator('footer button', { hasText: /Çerez Tercihleri|Cookie/i }).first().click();
-    await expect(dialog).toBeVisible();
-    await dialog.locator('.cookie-btn-accept').click();
-    await expect(dialog).toBeHidden();
-    expect(await page.evaluate(() => localStorage.getItem('flytoaspan_cookie_preference_v1'))).toBe('accepted');
+    await preferences.click();
+    await expect(analytics).toBeChecked();
+    await analytics.uncheck();
+    await save.click();
+    expect(await page.evaluate(() => sessionStorage.getItem('flytoaspan_anon_sid'))).toBeNull();
+    const requestsAfterWithdrawal = analyticsRequests;
 
     await page.reload({ waitUntil: 'domcontentloaded' });
-    expect(await page.evaluate(() => localStorage.getItem('flytoaspan_cookie_preference_v1'))).toBe('accepted');
+    await waitSplashGone(page);
+    await expect(panel).toBeHidden();
+    expect(analyticsRequests).toBe(requestsAfterWithdrawal);
   });
 
   test('Language & Currency switchers, keyboard focus and form labels', async ({ page }) => {

@@ -126,19 +126,14 @@ const LEGAL_UI: Record<
         ],
       },
       cookies: {
-        heading: '5. Çerez (Cookie) Aydınlatma Metni',
-        paragraphs: [
-          'FlyToAspan web sitesinde güvenli oturum yönetimi, dil ve para birimi tercihlerinizin (TR / EN / RU / KK ve TRY / USD / EUR / KZT / RUB) hatırlanması ve uçuş arama hızının optimize edilmesi amacıyla çerezler kullanılmaktadır:',
-        ],
+        heading: 'Çerezler ve tarayıcı kayıtları',
+        paragraphs: ['Siteye ait aşağıdaki kayıtları kullanıyoruz. Analitik isteğe bağlıdır. Alt menüdeki Çerez tercihleri bölümünden seçiminizi her zaman değiştirebilirsiniz.'],
         bullets: [
-          {
-            label: 'Zorunlu Oturum & Güvenlik Çerezleri',
-            text: '3D Secure ödeme akışı, güvenlik koruması ve güvenli üye girişi için zorunludur.',
-          },
-          {
-            label: 'İşlevsel Tercih Çerezleri',
-            text: 'Seçtiğiniz dil, para birimi ve son baktığınız rotaları tarayıcınızda hatırlar.',
-          },
+          { label: 'Güvenli oturum · __Host-flytoaspan_session', text: 'Giriş yaptığınızda oturumunuzu açık tutan birinci taraf çerezi. En fazla 7 gün.' },
+          { label: 'Site tercihleri · flytoaspan_lang_v1, flytoaspan_currency_v1, flytoaspan_recent_searches_v1', text: 'Dil, para birimi ve son aramaları hatırlayan tarayıcı kayıtları. Tarayıcı verileri temizlenene kadar saklanır.' },
+          { label: 'Açılış ekranı · flytoaspan_splash_seen', text: 'Açılış ekranının tekrar gösterilmesini önleyen, sekme oturumu boyunca tutulan tarayıcı kaydı.' },
+          { label: 'Rıza tercihi · flytoaspan_cookie_preference_v2', text: 'Analitik seçiminizi hatırlayan tarayıcı kaydı. Tercihiniz değiştirilene veya tarayıcı verileri temizlenene kadar saklanır.' },
+          { label: 'İsteğe bağlı analitik · flytoaspan_anon_sid', text: 'İzin verirseniz site kullanımını ölçmek için olayları bir sekme oturumunda ilişkilendiren tarayıcı kaydı. İzni geri aldığınızda veya sekme oturumu bittiğinde silinir.' },
         ],
       },
     },
@@ -229,19 +224,14 @@ const LEGAL_UI: Record<
         ],
       },
       cookies: {
-        heading: '5. Cookie Policy',
-        paragraphs: [
-          'FlyToAspan uses cookies to maintain secure sessions, remember your language and currency preferences (TR / EN / RU / KK and TRY / USD / EUR / KZT / RUB), and optimize search speed:',
-        ],
+        heading: 'Cookies and browser storage',
+        paragraphs: ['We use the first-party records below. Analytics is optional. You can change your choice at any time under Cookie preferences in the footer.'],
         bullets: [
-          {
-            label: 'Essential Security & Session Cookies',
-            text: 'Required for authentication, CSRF protection, and 3D Secure checkout flows.',
-          },
-          {
-            label: 'Preference Cookies',
-            text: 'Remember your chosen display language, currency, and recent search parameters.',
-          },
+          { label: 'Secure session · __Host-flytoaspan_session', text: 'First-party cookie that keeps you signed in for up to 7 days.' },
+          { label: 'Site preferences · flytoaspan_lang_v1, flytoaspan_currency_v1, flytoaspan_recent_searches_v1', text: 'Browser records that remember your language, currency and recent searches until browser data is cleared.' },
+          { label: 'Opening screen · flytoaspan_splash_seen', text: 'Browser storage that avoids showing the opening screen again during the tab session.' },
+          { label: 'Consent choice · flytoaspan_cookie_preference_v2', text: 'Browser storage that remembers your analytics choice until you update it or clear browser data.' },
+          { label: 'Optional analytics · flytoaspan_anon_sid', text: 'With permission, this browser record groups site usage events for the tab session. It is removed when you withdraw permission or the tab session ends.' },
         ],
       },
     },
@@ -332,19 +322,14 @@ const LEGAL_UI: Record<
         ],
       },
       cookies: {
-        heading: '5. Политика использования файлов Cookie',
-        paragraphs: [
-          'Сайт FlyToAspan использует файлы cookie для безопасной авторизации, сохранения выбранного языка и валюты (TR / EN / RU / KK и TRY / USD / EUR / KZT / RUB), а также ускорения поиска:',
-        ],
+        heading: 'Файлы cookie и данные браузера',
+        paragraphs: ['Мы используем перечисленные ниже собственные записи. Аналитика необязательна. Вы можете изменить свой выбор в разделе «Настройки cookie» внизу сайта.'],
         bullets: [
-          {
-            label: 'Обязательные cookie безопасности',
-            text: 'Необходимы для входа в аккаунт, защиты от CSRF и безопасной оплаты 3D Secure.',
-          },
-          {
-            label: 'Функциональные cookie',
-            text: 'Запоминают выбранный язык интерфейса, валюту и последние маршруты.',
-          },
+          { label: 'Безопасный сеанс · __Host-flytoaspan_session', text: 'Собственный файл cookie для сохранения входа до 7 дней.' },
+          { label: 'Настройки сайта · flytoaspan_lang_v1, flytoaspan_currency_v1, flytoaspan_recent_searches_v1', text: 'Данные языка, валюты и недавних поисков хранятся до очистки данных браузера.' },
+          { label: 'Начальный экран · flytoaspan_splash_seen', text: 'Запись предотвращает повторный показ начального экрана в течение сеанса вкладки.' },
+          { label: 'Выбор согласия · flytoaspan_cookie_preference_v2', text: 'Выбор сохраняется до его изменения или очистки данных браузера.' },
+          { label: 'Необязательная аналитика · flytoaspan_anon_sid', text: 'С вашего разрешения запись связывает события использования сайта в сеансе вкладки. Она удаляется при отзыве согласия или завершении сеанса вкладки.' },
         ],
       },
     },
@@ -435,19 +420,14 @@ const LEGAL_UI: Record<
         ],
       },
       cookies: {
-        heading: '5. Cookie файлдары саясаты',
-        paragraphs: [
-          'FlyToAspan сайты қауіпсіз сессияны сақтау, тіл мен валюта таңдауыңызды (TR / EN / RU / KK және TRY / USD / EUR / KZT / RUB) есте сақтау және іздеу жылдамдығын арттыру үшін cookie файлдарын қолданады:',
-        ],
+        heading: 'Cookie файлдары және браузер деректері',
+        paragraphs: ['Төмендегі сайт жазбаларын қолданамыз. Аналитика міндетті емес. Таңдауыңызды төменгі мәзірдегі Cookie баптаулары арқылы өзгерте аласыз.'],
         bullets: [
-          {
-            label: 'Міндетті қауіпсіздік cookie файлдары',
-            text: 'Аккаунтқа кіру, CSRF қорғанысы және 3D Secure төлем үдерісі үшін қажет.',
-          },
-          {
-            label: 'Функционалдық cookie файлдары',
-            text: 'Таңдалған тілді, валютаны және соңғы іздеу бағыттарын сақтайды.',
-          },
+          { label: 'Қауіпсіз сеанс · __Host-flytoaspan_session', text: 'Сайтқа кірген сеансты 7 күнге дейін сақтайтын бірінші тарап cookie файлы.' },
+          { label: 'Сайт баптаулары · flytoaspan_lang_v1, flytoaspan_currency_v1, flytoaspan_recent_searches_v1', text: 'Тілді, валютаны және соңғы іздеулерді браузер деректері тазаланғанша сақтайды.' },
+          { label: 'Ашылу экраны · flytoaspan_splash_seen', text: 'Қойынды сеансы кезінде ашылу экранының қайта көрсетілуін болдырмайтын жазба.' },
+          { label: 'Келісім таңдауы · flytoaspan_cookie_preference_v2', text: 'Таңдауды өзгерткенше немесе браузер деректері тазаланғанша сақтайды.' },
+          { label: 'Қосымша аналитика · flytoaspan_anon_sid', text: 'Рұқсат берілсе, қойынды сеансындағы сайтты пайдалану оқиғаларын байланыстырады. Рұқсат кері қайтарылғанда немесе сеанс аяқталғанда өшіріледі.' },
         ],
       },
     },

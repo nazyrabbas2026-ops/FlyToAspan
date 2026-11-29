@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { EMAIL_CONTACT_LABELS, GENERAL_EMAIL, PHONE_DISPLAY, PHONE_HREF, PHONE_SHORT, TICKETS_EMAIL, TRANSLATIONS, WA_HREF } from '../i18n/translations';
 import { LangCode, LegalDocKey, PageView, SearchTab } from '../types';
-import { getCookieConsent, isAnalyticsAllowed, saveCookieConsent } from '../utils/analytics';
+import { getCookieConsent, saveCookieConsent } from '../utils/analytics';
 
 interface FooterProps {
   lang: LangCode;
@@ -170,33 +170,37 @@ const PREFOOTER_I18N: Record<
   },
 };
 
-const cookiePreferenceKey = 'flytoaspan_cookie_preference_v1';
-
 export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onJumpToTab, onOpenLegal }) => {
   const t = TRANSLATIONS[lang].footer;
   const fl = FOOTER_LINKS_I18N[lang];
   const pf = PREFOOTER_I18N[lang];
   const [showTop, setShowTop] = useState(false);
-  const [cookieVisible, setCookieVisible] = useState(false);
   const [cookiePreference, setCookiePreference] = useState<'accepted' | 'rejected' | null>(() => getCookieConsent());
-  const [analyticsOptIn, setAnalyticsOptIn] = useState<boolean>(() => isAnalyticsAllowed());
+  const [analyticsOptIn, setAnalyticsOptIn] = useState(false);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
       setShowTop(window.scrollY > 420);
-      if (window.scrollY > 220) setCookieVisible(true);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const cookieOpen = preferencesOpen || (cookieVisible && cookiePreference === null);
-  const chooseCookies = (preference: 'accepted' | 'rejected', allowAnalytics = preference === 'accepted') => {
-    saveCookieConsent(preference, allowAnalytics);
+  const openCookiePreferences = () => {
+    setAnalyticsOptIn(getCookieConsent() === 'accepted');
+    setPreferencesOpen(true);
+  };
+
+  const chooseCookies = (preference: 'accepted' | 'rejected') => {
+    saveCookieConsent(preference);
     setCookiePreference(preference);
-    setAnalyticsOptIn(preference === 'accepted' && allowAnalytics);
     setPreferencesOpen(false);
+  };
+
+  const openCookiePolicy = () => {
+    if (onOpenLegal) onOpenLegal('cookies');
+    else onNavigate('legal');
   };
 
   return (
@@ -444,13 +448,13 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onJ
                 <li>
                   <button
                     type="button"
-                    onClick={() => (onOpenLegal ? onOpenLegal('cookies') : onNavigate('legal'))}
+                    onClick={openCookiePolicy}
                   >
                     {fl.privLinks[3]}
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => setPreferencesOpen(true)}>{t.cookieTitle}</button>
+                  <button type="button" onClick={openCookiePreferences}>{t.cookieTitle}</button>
                 </li>
                 {canManage && <li>
                   <button
@@ -556,47 +560,49 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onJ
         )}
       </div>
 
-      {/* Cookie Consent Toast */}
-      {cookieOpen && (
-        <div className="cookie-toast" role="dialog" aria-label={t.cookieTitle}>
-          <div className="cookie-title" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-            <Cookie size={16} color="#F5CD5E" />
+      {(preferencesOpen || cookiePreference === null) && (
+        <section className="cookie-toast" aria-label={t.cookieTitle}>
+          <div className="cookie-title">
+            <Cookie size={16} color="#F5CD5E" aria-hidden="true" />
             {t.cookieTitle}
           </div>
-          <div className="cookie-text">{t.cookieText}</div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'rgba(255,255,255,0.85)', marginTop: 8, cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={analyticsOptIn}
-              onChange={(e) => setAnalyticsOptIn(e.target.checked)}
-            />
-            <span>
-              {lang === 'EN'
-                ? 'Optional analytics cookies (off unless accepted)'
-                : lang === 'RU'
-                  ? 'Необязательные аналитические cookie (отключены без согласия)'
-                  : lang === 'KK'
-                    ? 'Қосымша аналитикалық cookie (келісімсіз өшірулі)'
-                    : 'İsteğe bağlı analitik çerezleri (onay verilmedikçe kapalı)'}
-            </span>
-          </label>
-          <div className="cookie-actions" style={{ marginTop: 10 }}>
-            <button
-              type="button"
-              className="cookie-btn-ghost"
-              onClick={() => chooseCookies('rejected', false)}
-            >
-              {t.reject}
-            </button>
-            <button
-              type="button"
-              className="cookie-btn-accept"
-              onClick={() => chooseCookies('accepted', true)}
-            >
-              {t.accept}
-            </button>
-          </div>
-        </div>
+          <p className="cookie-text">{t.cookieText}</p>
+          <button type="button" className="cookie-policy-link" onClick={openCookiePolicy}>
+            {fl.privLinks[3]}
+          </button>
+          {preferencesOpen ? (
+            <>
+              <label className="cookie-option">
+                <input
+                  type="checkbox"
+                  checked={analyticsOptIn}
+                  onChange={(event) => setAnalyticsOptIn(event.target.checked)}
+                />
+                {t.cookieAnalytics}
+              </label>
+              <div className="cookie-actions">
+                <button type="button" className="cookie-btn" onClick={() => setPreferencesOpen(false)}>
+                  {t.cookieBack}
+                </button>
+                <button type="button" className="cookie-btn" onClick={() => chooseCookies(analyticsOptIn ? 'accepted' : 'rejected')}>
+                  {t.cookieSave}
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="cookie-actions">
+              <button type="button" className="cookie-btn" onClick={() => chooseCookies('accepted')}>
+                {t.accept}
+              </button>
+              <button type="button" className="cookie-btn" onClick={() => chooseCookies('rejected')}>
+                {t.reject}
+              </button>
+              <button type="button" className="cookie-btn" onClick={openCookiePreferences}>
+                {t.cookieManage}
+              </button>
+            </div>
+          )}
+        </section>
       )}
     </>
   );

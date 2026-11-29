@@ -2,44 +2,45 @@
 // Optional analytics ONLY fire when the user explicitly accepted analytics cookies.
 // Never sends passport/TCKN, card data, tokens, passwords, or booking documents.
 
-export const COOKIE_PREFERENCE_KEY = 'flytoaspan_cookie_preference_v1';
-export const COOKIE_ANALYTICS_KEY = 'flytoaspan_cookie_analytics_v1';
+const COOKIE_PREFERENCE_KEY = 'flytoaspan_cookie_preference_v2';
+const LEGACY_PREFERENCE_KEY = 'flytoaspan_cookie_preference_v1';
+const LEGACY_ANALYTICS_KEY = 'flytoaspan_cookie_analytics_v1';
+const ANALYTICS_SESSION_KEY = 'flytoaspan_anon_sid';
 
 export type CookieConsentState = 'accepted' | 'rejected' | null;
 
 export function getCookieConsent(): CookieConsentState {
   try {
     const saved = localStorage.getItem(COOKIE_PREFERENCE_KEY);
-    return saved === 'accepted' || saved === 'rejected' ? saved : null;
-  } catch {
-    return null;
-  }
+    if (saved === 'accepted' || saved === 'rejected') return saved;
+
+    // The previous panel could enable analytics regardless of the checkbox.
+    if (localStorage.getItem(LEGACY_PREFERENCE_KEY) === 'rejected') return 'rejected';
+  } catch { /* storage unavailable */ }
+  return null;
 }
 
 export function isAnalyticsAllowed(): boolean {
-  try {
-    const pref = localStorage.getItem(COOKIE_PREFERENCE_KEY);
-    if (pref !== 'accepted') return false;
-    const explicit = localStorage.getItem(COOKIE_ANALYTICS_KEY);
-    return explicit !== '0';
-  } catch {
-    return false;
-  }
+  return getCookieConsent() === 'accepted';
 }
 
-export function saveCookieConsent(preference: 'accepted' | 'rejected', analyticsOptIn = preference === 'accepted') {
+export function saveCookieConsent(preference: Exclude<CookieConsentState, null>) {
+  if (preference === 'rejected') {
+    try { sessionStorage.removeItem(ANALYTICS_SESSION_KEY); } catch { /* storage unavailable */ }
+  }
   try {
     localStorage.setItem(COOKIE_PREFERENCE_KEY, preference);
-    localStorage.setItem(COOKIE_ANALYTICS_KEY, preference === 'accepted' && analyticsOptIn ? '1' : '0');
-  } catch { /* ignore storage errors */ }
+    localStorage.removeItem(LEGACY_PREFERENCE_KEY);
+    localStorage.removeItem(LEGACY_ANALYTICS_KEY);
+  } catch { /* storage unavailable */ }
 }
 
 function getAnonSessionId(): string {
   try {
-    let id = sessionStorage.getItem('flytoaspan_anon_sid');
+    let id = sessionStorage.getItem(ANALYTICS_SESSION_KEY);
     if (!id) {
       id = crypto.randomUUID().slice(0, 16);
-      sessionStorage.setItem('flytoaspan_anon_sid', id);
+      sessionStorage.setItem(ANALYTICS_SESSION_KEY, id);
     }
     return id;
   } catch {

@@ -89,9 +89,25 @@ Bu doküman, bir uçak bileti / otel / VIP transfer satış platformunu canlı o
   - **İYS (İleti Yönetim Sistemi):** SMS ve e-posta kampanyaları için İYS entegrasyonu zorunludur.
   - **ETBİS Kaydı** ve **Mesafeli Satış Sözleşmesi / Ön Bilgilendirme Formu** (her bilet satışında PDF oluşturulup e-posta ile gönderilmeli).
 
-## 6. Çerez (Cookie) Politikası ve Rıza Yönetimi
-- Çerezler 3 kategoriye ayrılmalıdır:
-  1. **Zorunlu Çerezler:** Oturum (`HttpOnly`), dil tercihi (`TR/EN/RU/KK`), güvenlik/CSRF — rıza gerektirmez.
-  2. **Analitik Çerezler:** Google Analytics / PostHog — kullanıcı **"Kabul Et"** demeden yüklenmemelidir.
-  3. **Pazarlama Çerezleri:** Meta Pixel, Google Ads — yalnızca açık rıza sonrası yüklenmelidir.
-- Kullanıcının çerez tercihini sonradan değiştirebileceği bir ayar bağlantısı footer'da ve üye panelinde bulunmalıdır.
+## 6. Çerez ve tarayıcı kayıtları
+
+- İlk ziyarette kabul, ret ve tercih yönetimi aynı panelde görünür. Ziyaretçi alt menüden seçimini değiştirebilir.
+- FlyToAspan analitiği açık seçimden sonra çalışır. Önceki sürümde analitiği kabul etmiş kullanıcıların seçimi yeniden alınır. Önceki ret tercihleri korunur.
+- Çerez aydınlatma metni, tarayıcıdaki kayıtları amaç ve süreleriyle listeler. Yeni analitik veya reklam sağlayıcısı eklenirse yayından önce envanteri ve ilgili tercih akışını güncelle.
+
+## 7. GitHub güvenlik kontrolleri
+
+- [Semgrep](https://github.com/semgrep/semgrep) uygulama kodunu, [Gitleaks](https://github.com/gitleaks/gitleaks) Git geçmişini tarar. Gitleaks çıktısı maskelenir. Yalnızca doğrulanmış test girdilerine tekil istisna verilir.
+- [GitHub Advisory Database](https://github.com/advisories) verilerini kullanan Dependabot, npm ve GitHub Actions güncellemelerini haftalık kontrol eder. Depo yöneticisi GitHub güvenlik ayarlarından uyarı durumunu doğrular.
+- Playwright, mobil boyutta ilk çerez panelini, seçimden önce analitik gönderilmemesini ve rızanın geri alınmasını kontrol eder. Derleme, API, yedek ve paket denetimi mevcut iş akışında çalışır.
+
+### Satış öncesi doğrulama
+
+[OWASP ASVS 5.0](https://github.com/OWASP/ASVS/releases/tag/v5.0.0) Seviye 2 kontrol maddelerini temel al. Test ortamında her başlık için sonucu ve test kaydını sakla.
+
+| Başlık | Satışı açmadan önce doğrulanacak sonuç |
+| --- | --- |
+| Oturum ve yetki | Yönetici girişi iki adımlı doğrulamadan geçer. Kullanıcı ve şirket hesapları yalnızca kendi rezervasyonlarını görür. |
+| Ödeme ve biletleme | POS test ortamında tutar ve para birimi doğrulanır. Tekrarlanan bildirim tek bilet üretir. Başarısız ödeme, iptal ve iade uçtan uca denenir. |
+| Yolcu verileri | Kimlik ve pasaport yalnızca gerektiğinde alınır. Bu alanlar analitiğe ve işlem günlüklerine düşmez. |
+| Yedek ve erişim | GoDaddy test ortamında ayrı anahtarla şifrelenmiş yedek geri yüklenir. Erişim ve geri yükleme sonuçları kayda alınır. |
