@@ -91,15 +91,13 @@ export const App: React.FC = () => {
   const [authMode, setAuthMode] = useState<'login' | 'register' | null>(null);
   const [activeTab, setActiveTab] = useState<SearchTab>('flight');
   const [initialDate] = useState(() => toCalendarDate(new Date()));
-  const [splashProgress, setSplashProgress] = useState(0);
-  const [splashFloat, setSplashFloat] = useState(0);
   const isStandaloneAdmin = page === 'admin' || page === 'developer' || isAdminSubdomain;
-  const [splashStage, setSplashStage] = useState<'playing' | 'exiting' | 'done'>(() => {
+  const [showOpening, setShowOpening] = useState(() => {
+    if (isStandaloneAdmin || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     try {
-      if (isStandaloneAdmin) return 'done';
-      return sessionStorage.getItem('flytoaspan_splash_seen') === '1' ? 'done' : 'playing';
+      return sessionStorage.getItem('flytoaspan_splash_seen') !== '1';
     } catch {
-      return isStandaloneAdmin ? 'done' : 'playing';
+      return true;
     }
   });
 
@@ -114,55 +112,25 @@ export const App: React.FC = () => {
   }, [page]);
 
   useEffect(() => {
-    if (splashStage === 'done') return;
+    if (!showOpening) return;
     try {
       sessionStorage.setItem('flytoaspan_splash_seen', '1');
-    } catch {
-      /* ignore */
-    }
-    // 1.85-second cinematic 2-stage splash: Eagle Crest soars in first, then FlyToAspan wordmark glides in
-    const DURATION_MS = 1850;
-    const HOLD_MS = 180;
-    const EXIT_MS = 520;
-    const startTime = performance.now();
-    let rafId = 0;
-    let holdTimer: number | undefined;
-    let doneTimer: number | undefined;
+    } catch { /* storage unavailable */ }
 
-    const prevOverflow = document.body.style.overflow;
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-
-    const tick = (now: number) => {
-      const elapsed = now - startTime;
-      const d = Math.min(1, Math.max(0, elapsed / DURATION_MS));
-      const eased = d < 0.5 ? 2 * d * d : 1 - Math.pow(-2 * d + 2, 2) / 2;
-      setSplashFloat(eased);
-      setSplashProgress(Math.round(eased * 100));
-
-      if (d < 1) {
-        rafId = window.requestAnimationFrame(tick);
-      } else {
-        setSplashFloat(1);
-        setSplashProgress(100);
-        holdTimer = window.setTimeout(() => {
-          setSplashStage('exiting');
-          doneTimer = window.setTimeout(() => {
-            document.body.style.overflow = prevOverflow;
-            setSplashStage('done');
-          }, EXIT_MS);
-        }, HOLD_MS);
-      }
+    const dismiss = () => setShowOpening(false);
+    const timeout = window.setTimeout(dismiss, 1350);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') dismiss();
     };
-
-    rafId = window.requestAnimationFrame(tick);
-
+    window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.cancelAnimationFrame(rafId);
-      if (holdTimer) window.clearTimeout(holdTimer);
-      if (doneTimer) window.clearTimeout(doneTimer);
-      document.body.style.overflow = prevOverflow;
+      window.clearTimeout(timeout);
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
     };
-  }, []);
+  }, [showOpening]);
 
   const [user, setUser] = useState<UserProfile | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
@@ -394,109 +362,35 @@ export const App: React.FC = () => {
     changeRecords((records) => records.filter((record) => record.id !== id));
   };
 
+  const openingSkipLabel = {
+    TR: 'Açılışı geç',
+    EN: 'Skip intro',
+    RU: 'Пропустить вступление',
+    KK: 'Ашылуды өткізіп жіберу',
+  }[lang];
+
   return (
     <div className="app-shell">
-      {splashStage !== 'done' && (() => {
-        // Stage 1 (0% -> 42%): Golden Eagle Crest soars & lifts into place with ambient glow
-        const eagleT = Math.min(1, splashFloat / 0.42);
-        const eagleEase = 1 - Math.pow(1 - eagleT, 3);
-        const eagleY = (1 - eagleEase) * 26;
-        const eagleScale = 0.72 + eagleEase * 0.28;
-
-        // Stage 2 (38% -> 96%): "FlyToAspan by Infinitive Travel" wordmark glides in beside the eagle
-        const textT = Math.max(0, Math.min(1, (splashFloat - 0.38) / 0.58));
-        const textEase = 1 - Math.pow(1 - textT, 3);
-        const textClipRight = (1 - textEase) * 68;
-        const textX = (1 - textEase) * -14;
-
-        // Stage 3 (68% -> 100%): Subtle golden tagline fades in underneath
-        const tagT = Math.max(0, Math.min(1, (splashFloat - 0.68) / 0.32));
-
-        return (
-          <div
-            id="fta-preloader"
-            data-stage={splashStage}
-            className={`kv-splash-overlay ${splashStage === 'exiting' ? 'is-exiting' : ''}`}
-            role="status"
-            aria-live="polite"
-            aria-label="FlyToAspan Yükleniyor"
-            onClick={() => {
-              document.body.style.overflow = '';
-              setSplashStage('done');
-            }}
-            style={{ cursor: 'pointer' }}
-            title="Geçmek için dokunun / Click to skip"
-          >
-            <div
-              className={`kv-splash-brand-stack ${splashStage === 'exiting' ? 'is-exiting' : ''}`}
-              aria-hidden="true"
-            >
-              <div className="kv-splash-logo-stage">
-                <div
-                  className="kv-splash-aura"
-                  style={{
-                    opacity: eagleEase * 0.95,
-                    transform: `translateY(-50%) scale(${(0.65 + eagleEase * 0.45).toFixed(3)})`,
-                  }}
-                />
-                {/* Stage 1: Golden Eagle Crest flies in first */}
-                <div
-                  className="kv-splash-layer kv-splash-eagle-layer"
-                  style={{
-                    opacity: eagleEase,
-                    transform: `translateY(${eagleY.toFixed(2)}px) scale(${eagleScale.toFixed(3)})`,
-                    filter: `drop-shadow(0 0 ${(eagleEase * 16).toFixed(1)}px rgba(245, 205, 94, 0.38))`,
-                  }}
-                >
-                  <img
-                    src="/images/logo-dark.png"
-                    alt="FlyToAspan Eagle Crest"
-                    className="kv-splash-logo-live"
-                  />
-                </div>
-                {/* Stage 2: FlyToAspan wordmark smoothly unveils after the eagle */}
-                <div
-                  className="kv-splash-layer"
-                  style={{
-                    opacity: textEase,
-                    clipPath: `inset(0 ${textClipRight.toFixed(2)}% 0 32.5%)`,
-                    transform: `translateX(${textX.toFixed(2)}px)`,
-                  }}
-                >
-                  <img
-                    src="/images/logo-dark.png"
-                    alt="FlyToAspan by Infinitive Travel"
-                    className="kv-splash-logo-live"
-                  />
-                </div>
-              </div>
-              <div
-                className="kv-splash-tagline"
-                style={{
-                  opacity: tagT,
-                  transform: `translateY(${((1 - tagT) * 8).toFixed(2)}px)`,
-                }}
-              >
-                TÜRKİYE · KAZAKİSTAN · GLOBAL TRAVEL
-              </div>
-            </div>
-
-            {/* Bottom 8% Centered Editorial 0-100% Counter */}
-            <div className={`kv-splash-counter-wrap ${splashStage === 'exiting' ? 'is-exiting' : ''}`}>
-              <div className="kv-splash-counter">
-                <span>{splashProgress}</span>
-                <sup className="kv-splash-sup">%</sup>
-              </div>
-              <div className="kv-splash-hairline">
-                <div
-                  className="kv-splash-hairline-fill"
-                  style={{ width: `${splashProgress}%` }}
-                />
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {showOpening && (
+        <button
+          id="fta-preloader"
+          type="button"
+          className="kv-splash-overlay"
+          onClick={() => setShowOpening(false)}
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget) setShowOpening(false);
+          }}
+        >
+          <span className="kv-splash-route" aria-hidden="true"><span /></span>
+          <img
+            className="kv-splash-logo"
+            src="/images/logo-dark.png"
+            alt=""
+            fetchPriority="high"
+          />
+          <span className="kv-splash-skip">{openingSkipLabel}</span>
+        </button>
+      )}
 
       {!isStandaloneAdmin && (
         <Navbar
