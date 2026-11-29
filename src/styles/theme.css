@@ -3577,6 +3577,19 @@ img {
   line-height: 1.6;
   color: rgba(255, 255, 255, 0.72);
   overflow-wrap: anywhere;
+  font-size: 12.5px;
+}
+
+.uff-contact-with-icon {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.uff-contact-with-icon svg {
+  flex: none;
+  margin-top: 3px;
+  color: #71c8d3;
 }
 
 .uff-socials {

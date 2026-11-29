@@ -8,6 +8,8 @@ import {
   Award,
   CreditCard,
   Headphones,
+  Mail,
+  MapPin,
   Plane,
   CheckCircle2,
 } from 'lucide-react';
@@ -316,7 +318,28 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onJ
               <a href={PHONE_HREF} className="uff-phone">
                 {PHONE_DISPLAY}
               </a>
-              <div className="uff-contact-line">info@flytoaspan.com</div>
+              <a href="mailto:info@flytoaspan.com" className="uff-contact-line uff-contact-with-icon">
+                <Mail size={15} aria-hidden="true" />
+                info@flytoaspan.com
+              </a>
+              <div className="uff-company-details">
+                <div className="uff-contact-with-icon">
+                  <MapPin size={15} aria-hidden="true" />
+                  <div>
+                    <strong>{pf.companyCountries[0]} · INFINITIVE TRAVEL EMLAK YATIRIM VE DANIŞMANLIK ŞİRKETİ</strong>
+                    <div>Cumhuriyet Mah. Keykubat Bulv. No:221C</div>
+                    <div>{pf.taxNumberLabel} · 2620629662</div>
+                  </div>
+                </div>
+                <div className="uff-contact-with-icon">
+                  <MapPin size={15} aria-hidden="true" />
+                  <div>
+                    <strong>{pf.companyCountries[1]} · ИП FAINA TRAVEL</strong>
+                    <div>Енбекшиказахский район, Байдибек би, улица Оразбекова, дом 6</div>
+                    <div>{pf.taxNumberLabel} · 600611402575</div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div>
@@ -468,20 +491,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onJ
           </div>
 
           <div className="uff-bottom">
-            <div>
-              <div>{t.rights}</div>
-              <div className="uff-company-details">
-                <div>
-                  <strong>{pf.companyCountries[0]} · INFINITIVE TRAVEL EMLAK YATIRIM VE DANIŞMANLIK ŞİRKETİ</strong>
-                  <div>Cumhuriyet Mah. Keykubat Bulv. No:221C</div>
-                  <div>{pf.taxNumberLabel} · 2620629662</div>
-                </div>
-                <div>
-                  <strong>{pf.companyCountries[1]} · ИП FAINA TRAVEL</strong>
-                  <div>Енбекшиказахский район, Байдибек би, улица Оразбекова, дом 6</div>
-                </div>
-              </div>
-            </div>
+            <div>{t.rights}</div>
             <div className="uff-socials">
               <a
                 href={WA_HREF}
