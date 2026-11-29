@@ -5294,6 +5294,17 @@ img {
   animation: kv-splash-route-travel 2450ms cubic-bezier(0.32, 0.1, 0.32, 1) both;
 }
 
+@supports not (offset-path: ellipse(50% 50% at 50% 50%)) {
+  .kv-splash-route-start {
+    inset: 84% auto auto 14%;
+  }
+
+  .kv-splash-route-light {
+    inset: 84% auto auto 84%;
+    animation: none;
+  }
+}
+
 .kv-splash-logo {
   position: relative;
   display: block;
