@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { sendMail } from './mailer.mjs';
+import { sendMail, TICKETS_MAIL } from './mailer.mjs';
 import { writeAuditLog } from './store.mjs';
 
 const customerKinds = new Set(['cancel', 'change', 'refund']);
@@ -75,6 +75,7 @@ export function createBookingService({ db, normalizeSurname, fail, sendServiceMa
           if (claimed.changes) {
             await sendServiceMail({
               to,
+              replyTo: TICKETS_MAIL,
               subject: 'FlyToAspan · Bilet İşlemleri / Ticket services / Операции с билетом / Билет операциялары',
               html: '<p>Doğrulama kodu / Access code / Код доступа / Кіру коды</p><p><strong>' + code + '</strong></p><p>20 dakika / minutes / минут / минут</p>',
             });

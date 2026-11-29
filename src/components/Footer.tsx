@@ -13,7 +13,7 @@ import {
   Plane,
   CheckCircle2,
 } from 'lucide-react';
-import { PHONE_DISPLAY, PHONE_HREF, PHONE_SHORT, TRANSLATIONS, WA_HREF } from '../i18n/translations';
+import { EMAIL_CONTACT_LABELS, GENERAL_EMAIL, PHONE_DISPLAY, PHONE_HREF, PHONE_SHORT, TICKETS_EMAIL, TRANSLATIONS, WA_HREF } from '../i18n/translations';
 import { LangCode, LegalDocKey, PageView, SearchTab } from '../types';
 import { getCookieConsent, isAnalyticsAllowed, saveCookieConsent } from '../utils/analytics';
 
@@ -318,10 +318,18 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onJ
               <a href={PHONE_HREF} className="uff-phone">
                 {PHONE_DISPLAY}
               </a>
-              <a href="mailto:info@flytoaspan.com" className="uff-contact-line uff-contact-with-icon">
-                <Mail size={15} aria-hidden="true" />
-                info@flytoaspan.com
-              </a>
+              {([
+                [GENERAL_EMAIL, EMAIL_CONTACT_LABELS[lang].general],
+                [TICKETS_EMAIL, EMAIL_CONTACT_LABELS[lang].tickets],
+              ] as const).map(([email, label]) => (
+                <div key={email} className="uff-contact-line uff-contact-with-icon">
+                  <Mail size={15} aria-hidden="true" />
+                  <div>
+                    <div>{label}</div>
+                    <a href={`mailto:${email}`}>{email}</a>
+                  </div>
+                </div>
+              ))}
               <div className="uff-company-details">
                 <div className="uff-contact-with-icon">
                   <MapPin size={15} aria-hidden="true" />

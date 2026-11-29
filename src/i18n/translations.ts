@@ -18,6 +18,14 @@ export const PHONE_DISPLAY = '+7 707 991 73 83';
 export const PHONE_SHORT = '+7 707 991 73 83';
 export const PHONE_HREF = 'tel:+77079917383';
 export const WA_HREF = 'https://wa.me/77079917383';
+export const GENERAL_EMAIL = 'info@flytoaspan.com';
+export const TICKETS_EMAIL = 'tickets@flytoaspan.com';
+export const EMAIL_CONTACT_LABELS = {
+  TR: { general: 'Genel ve kurumsal iletişim', tickets: 'Bilet, değişiklik ve iade' },
+  EN: { general: 'General and corporate enquiries', tickets: 'Tickets, changes and refunds' },
+  RU: { general: 'Общие и корпоративные вопросы', tickets: 'Билеты, изменения и возвраты' },
+  KK: { general: 'Жалпы және корпоративтік сұрақтар', tickets: 'Билеттер, өзгерістер және қайтару' },
+};
 
 export interface Dictionary {
   nav: {

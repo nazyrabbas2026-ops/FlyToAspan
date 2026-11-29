@@ -1,4 +1,5 @@
 import { AIRPORTS, formatDisplayDate, formatPrice, formatTRY } from '../data/mockData';
+import { TICKETS_EMAIL } from '../i18n/translations';
 import type { BookingRecord, CurrencyCode, LangCode } from '../types';
 import { buildIataBcbpString, generateQrSvg } from './iataBcbp';
 
@@ -666,7 +667,7 @@ export function buildBrandedEticketHtml(
 
     <div class="footer">
       <div><strong>FlyToAspan by Infinitive Travel</strong> · 7/24 Destek: +7 707 991 73 83</div>
-      <div>destek@flytoaspan.com · Türkiye &amp; Kazakistan Seyahat Portalı</div>
+      <div>${TICKETS_EMAIL} · Türkiye &amp; Kazakistan Seyahat Portalı</div>
     </div>
   </div>
 

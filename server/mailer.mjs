@@ -57,7 +57,10 @@ function escapeHtml(raw) {
     .replace(/"/g, '&quot;');
 }
 
-function wrapBrandedEmail(title, bodyHtml) {
+const GENERAL_MAIL = 'info@flytoaspan.com';
+export const TICKETS_MAIL = 'tickets@flytoaspan.com';
+
+function wrapBrandedEmail(title, bodyHtml, supportEmail = GENERAL_MAIL) {
   return `<!DOCTYPE html>
 <html lang="tr">
 <body style="margin:0;padding:24px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0F172A;">
@@ -70,21 +73,21 @@ function wrapBrandedEmail(title, bodyHtml) {
       ${bodyHtml}
     </div>
     <div style="background:#F8FAFC;border-top:1px solid #E2E8F0;padding:14px 28px;font-size:12px;color:#64748B;">
-      FlyToAspan 7/24 Destek: +7 707 991 73 83 · destek@flytoaspan.com
+      FlyToAspan 7/24 Destek: +7 707 991 73 83 · <a href="mailto:${supportEmail}">${supportEmail}</a>
     </div>
   </div>
 </body>
 </html>`;
 }
 
-export async function sendMail({ to, subject, html, attachments }) {
+export async function sendMail({ to, subject, html, attachments, replyTo = GENERAL_MAIL }) {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const from = process.env.MAIL_FROM?.trim() || 'FlyToAspan <noreply@flytoaspan.com>';
   if (!apiKey || !to) {
     return { sent: false, skipped: 'no_api_key' };
   }
   try {
-    const payload = { from, to: [to], subject, html };
+    const payload = { from, to: [to], subject, html, reply_to: replyTo };
     if (Array.isArray(attachments) && attachments.length > 0) {
       payload.attachments = attachments;
     }
@@ -121,6 +124,7 @@ export function sendBookingConfirmationEmail({ to, passenger, pnr, title, date, 
   return sendMail({
     to,
     subject,
+    replyTo: TICKETS_MAIL,
     html: wrapBrandedEmail(
       headerTitle,
       `${demoBanner}
@@ -132,7 +136,8 @@ export function sendBookingConfirmationEmail({ to, passenger, pnr, title, date, 
          <div style="margin-top:6px;"><strong>Tarih:</strong> ${escapeHtml(date)}</div>
          <div style="margin-top:6px;"><strong>${priceLabel}:</strong> ₺${Number(price || 0).toLocaleString('tr-TR')}</div>
        </div>
-       <p>Kaydınızı sorgulamak için <strong>flytoaspan.com/bilet-islemleri</strong> sayfasını kullanabilirsiniz.</p>`
+       <p>Kaydınızı sorgulamak için <strong>flytoaspan.com/bilet-islemleri</strong> sayfasını kullanabilirsiniz.</p>`,
+      TICKETS_MAIL,
     ),
   });
 }
@@ -469,7 +474,7 @@ function buildBoardingPassEmailHtml({
 
     return {
       subject: subjectMapOfficial[lang] || subjectMapOfficial.TR,
-      html: wrapBrandedEmail(c.header, officialBodyHtml),
+      html: wrapBrandedEmail(c.header, officialBodyHtml, TICKETS_MAIL),
     };
   }
 
@@ -617,7 +622,7 @@ function buildBoardingPassEmailHtml({
 
   return {
     subject: subjectMap[lang] || subjectMap.TR,
-    html: wrapBrandedEmail(c.header, bodyHtml),
+    html: wrapBrandedEmail(c.header, bodyHtml, TICKETS_MAIL),
   };
 }
 
@@ -662,7 +667,7 @@ export async function sendBoardingPassEmail(payload) {
     bcbpCode,
     qrImageDataUrl,
   });
-  const res = await sendMail({ to: payload.to, subject, html, attachments });
+  const res = await sendMail({ to: payload.to, subject, html, attachments, replyTo: TICKETS_MAIL });
   return {
     ...res,
     to: payload.to,

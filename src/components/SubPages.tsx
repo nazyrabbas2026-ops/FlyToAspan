@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { CAMPAIGNS, CHECKIN_AIRLINES, FAQ_ITEMS, formatDisplayDate, formatPrice } from '../data/mockData';
 import { CHECKIN_RULES_BY_LANG } from '../data/checkinRules';
-import { PHONE_DISPLAY, PHONE_HREF, WA_HREF } from '../i18n/translations';
+import { EMAIL_CONTACT_LABELS, GENERAL_EMAIL, PHONE_DISPLAY, PHONE_HREF, TICKETS_EMAIL, WA_HREF } from '../i18n/translations';
 import { CurrencyCode, LangCode, SearchTab } from '../types';
 import { api, ApiError, apiMessage, type BookingLookup } from '../data/api';
 import { openBoardingPassPdf, openBrandedEticketPdf } from '../utils/eticketPdf';
@@ -116,7 +116,6 @@ const SUBPAGES_I18N: Record<
     helpSearchPh: string;
     callCenter: string;
     waSupport: string;
-    emailSupport: string;
     opsEye: string;
     opsTitle: string;
     opsSub: string;
@@ -156,7 +155,6 @@ const SUBPAGES_I18N: Record<
     helpSearchPh: 'Soru veya konu arayın (iptal, bagaj, paket tur, check-in)...',
     callCenter: 'Telefon desteği',
     waSupport: 'WhatsApp Destek',
-    emailSupport: 'E-Posta Destek',
     opsEye: 'REZERVASYON YÖNETİMİ',
     opsTitle: 'Bilet İşlemleri & İptal',
     opsSub: 'Rezervasyonunuzu PNR kodu ve yolcu soyadıyla sorgulayın.',
@@ -168,7 +166,7 @@ const SUBPAGES_I18N: Record<
     queryBtn: 'Biletimi Sorgula',
     foundTitle: (p) => `Rezervasyon Bulundu (${p})`,
     statusLabel: 'Durum',
-    supportHint: 'İptal, değişiklik ve iade konusunda destek için arayın.',
+    supportHint: 'İptal, değişiklik ve iade konusunda destek için bize ulaşın.',
     notFoundErr: 'Bu kod ve soyadla eşleşen rezervasyon bulunamadı.',
   },
   EN: {
@@ -195,7 +193,6 @@ const SUBPAGES_I18N: Record<
     helpSearchPh: 'Search questions or topics (refund, baggage, transfer, check-in)...',
     callCenter: 'Phone support',
     waSupport: 'WhatsApp Support',
-    emailSupport: 'E-Mail Support',
     opsEye: 'BOOKING MANAGEMENT',
     opsTitle: 'Manage Booking & Cancellation',
     opsSub: 'Look up your reservation with its booking code and the passenger’s surname.',
@@ -234,7 +231,6 @@ const SUBPAGES_I18N: Record<
     helpSearchPh: 'Поиск по вопросам (возврат, багаж, трансфер, регистрация)...',
     callCenter: 'Поддержка по телефону',
     waSupport: 'Поддержка WhatsApp',
-    emailSupport: 'Поддержка по E-Mail',
     opsEye: 'УПРАВЛЕНИЕ БРОНИРОВАНИЕМ',
     opsTitle: 'Мои Билеты и Возврат',
     opsSub: 'Найдите бронирование по коду PNR и фамилии пассажира.',
@@ -273,7 +269,6 @@ const SUBPAGES_I18N: Record<
     helpSearchPh: 'Сұрақ немесе тақырып іздеңіз (қайтару, жолжүк, трансфер, check-in)...',
     callCenter: 'Телефон арқылы қолдау',
     waSupport: 'WhatsApp Қолдау',
-    emailSupport: 'E-Mail Қолдау',
     opsEye: 'БРОНДАУДЫ БАСҚАРУ',
     opsTitle: 'Билет Операциялары және Бас Тарту',
     opsSub: 'Брондауды PNR коды және жолаушының тегі арқылы іздеңіз.',
@@ -847,11 +842,16 @@ export const HelpPage: React.FC<{ lang?: LangCode }> = ({ lang = 'TR' }) => {
               <h4 style={{ margin: '10px 0 4px' }}>{ui.waSupport}</h4>
               <div style={{ fontWeight: 800, color: '#059669' }}>{PHONE_DISPLAY}</div>
             </a>
-            <a href="mailto:info@flytoaspan.com" className="filter-card" style={{ position: 'static' }}>
-              <Mail size={22} color="#DDA838" />
-              <h4 style={{ margin: '10px 0 4px' }}>{ui.emailSupport}</h4>
-              <div style={{ fontWeight: 800, color: 'var(--aspan-gold-deep)' }}>info@flytoaspan.com</div>
-            </a>
+            {([
+              [GENERAL_EMAIL, EMAIL_CONTACT_LABELS[lang].general],
+              [TICKETS_EMAIL, EMAIL_CONTACT_LABELS[lang].tickets],
+            ] as const).map(([email, label]) => (
+              <a key={email} href={`mailto:${email}`} className="filter-card" style={{ position: 'static' }}>
+                <Mail size={22} color="#DDA838" />
+                <h4 style={{ margin: '10px 0 4px' }}>{label}</h4>
+                <div style={{ fontWeight: 800, color: 'var(--aspan-gold-deep)' }}>{email}</div>
+              </a>
+            ))}
           </div>
 
           <div className="filter-card" style={{ position: 'static', padding: '12px 28px' }}>
@@ -1362,7 +1362,7 @@ export const BookingOpsPage: React.FC<{ lang?: LangCode; currency?: CurrencyCode
                 </div>
 
                 <p style={{ margin: '12px 0 0', fontSize: 12, color: 'var(--aspan-text-muted)' }}>
-                  {ui.supportHint} <strong>{PHONE_DISPLAY}</strong>
+                  {ui.supportHint} <a href={`mailto:${TICKETS_EMAIL}`}>{TICKETS_EMAIL}</a> · <a href={PHONE_HREF}>{PHONE_DISPLAY}</a>
                 </p>
               </div>
             )}
