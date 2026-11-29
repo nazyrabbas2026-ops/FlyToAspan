@@ -8,6 +8,9 @@ import {
   PlaneLanding,
   Calendar,
   Users,
+  ShieldCheck,
+  Tag,
+  Headphones,
   Search,
   MapPin,
   Clock,
@@ -15,6 +18,8 @@ import {
   ChevronRight,
   X,
   Sparkles,
+  Star,
+  Zap,
   Compass,
 } from 'lucide-react';
 import { AIRPORTS, Airport } from '../data/mockData';
@@ -99,6 +104,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   const [toFilter, setToFilter] = useState('');
   const [calMonth, setCalMonth] = useState(() => ({ year: today.getFullYear(), month: today.getMonth() }));
   const [invalidTab, setInvalidTab] = useState<SearchTab | null>(null);
+  const [userChangedDest, setUserChangedDest] = useState(false);
   const [recentSearches, setRecentSearches] = useState<
     Array<{ fromCode: string; toCode: string; departDate: string; tripType: 'oneway' | 'roundtrip' | 'multicity' }>
   >(() => {
@@ -195,7 +201,66 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
 
   const totalPax = flightQuery.adults + flightQuery.children + flightQuery.infants;
 
+  const PROMO_META: Record<
+    LangCode,
+    {
+      flight1: string;
+      flight2: string;
+      hotel1: string;
+      hotel2: string;
+      hotelChip: string;
+      routeSub: (airport: string) => string;
+    }
+  > = {
+    TR: {
+      flight1: '500+ rota',
+      flight2: 'Anında bilet',
+      hotel1: '5.000+ otel',
+      hotel2: 'Gerçek fiyat',
+      hotelChip: '★ 5 Yıldız',
+      routeSub: (airport) => `${airport} direkt & aktarmalı en uygun uçuşlar.`,
+    },
+    EN: {
+      flight1: '500+ routes',
+      flight2: 'Instant booking',
+      hotel1: '5,000+ hotels',
+      hotel2: 'Transparent rates',
+      hotelChip: '★ 5 Stars',
+      routeSub: (airport) => `Best direct & connecting flights to ${airport}.`,
+    },
+    RU: {
+      flight1: '500+ маршрутов',
+      flight2: 'Быстрый подбор',
+      hotel1: '5 000+ отелей',
+      hotel2: 'Честная цена',
+      hotelChip: '★ 5 звёзд',
+      routeSub: (airport) => `Лучшие прямые и стыковочные рейсы: ${airport}.`,
+    },
+    KK: {
+      flight1: '500+ бағыт',
+      flight2: 'Жылдам іздеу',
+      hotel1: '5 000+ қонақүй',
+      hotel2: 'Ашық баға',
+      hotelChip: '★ 5 жұлдыз',
+      routeSub: (airport) => `${airport} бағытындағы ең тиімді тікелей және ауыспалы рейстер.`,
+    },
+  };
+  const pm = PROMO_META[lang];
+
+  const promoContent =
+    activeTab === 'flight'
+      ? { stat1: pm.flight1, stat2: pm.flight2, title: t.flightPromoTitle, sub: t.flightPromoSub }
+      : activeTab === 'hotel'
+        ? { stat1: pm.hotel1, stat2: pm.hotel2, title: t.hotelPromoTitle, sub: t.hotelPromoSub }
+        : {
+              stat1: lang === 'EN' ? '4 Countries' : lang === 'RU' ? '4 страны' : lang === 'KK' ? '4 ел' : '4 Ülke · 12+ Rota',
+              stat2: lang === 'EN' ? 'All-Inclusive' : lang === 'RU' ? 'Всё включено' : lang === 'KK' ? 'Барлығы кіреді' : 'Uçak + Otel Dahil',
+              title: lang === 'EN' ? 'Curated Cultural & Holiday Tours' : lang === 'RU' ? 'Авторские туры и отдых' : lang === 'KK' ? 'Мәдени және демалыс турлары' : 'Seçkin Kültür & Tatil Turları',
+              sub: lang === 'EN' ? 'Almaty, Cappadocia, Antalya & Visa-Free Balkans with Turkish guides.' : lang === 'RU' ? 'Алматы, Каппадокия, Анталья и безвизовые Балканы.' : lang === 'KK' ? 'Алматы, Каппадокия, Анталья және визасыз Балқан турлары.' : 'Almatı, Kapadokya, Antalya ve vizesiz Balkanlarda her şey dahil paketler.',
+          };
+
   const handleSwapFlight = () => {
+    setUserChangedDest(true);
     onFlightQueryChange({
       ...flightQuery,
       fromCode: flightQuery.toCode,
@@ -429,23 +494,13 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     </button>
   );
 
-  const tourTabLabel = lang === 'EN' ? 'Package Tours' : lang === 'RU' ? 'Пакетные туры' : lang === 'KK' ? 'Тур пакеттері' : 'Paket Turlar';
-
   return (
     <section className="hero-section" id="search-hero">
-      <div className="container hero-intro">
-        <h1>
-          {t.heroTitle1} <span>{t.heroTitle2}</span>
-        </h1>
-        <p className="hero-intro-market">
-          {lang === 'EN' ? 'Türkiye & Kazakhstan' : lang === 'RU' ? 'Турция и Казахстан' : lang === 'KK' ? 'Түркия және Қазақстан' : 'Türkiye ve Kazakistan'}
-        </p>
-      </div>
-
-      <div className="container">
-        <div className="hero-map-band">
-          <HeroFlightMap />
-        </div>
+      <h1 className="sr-only">
+        {t.heroTitle1} {t.heroTitle2} — FlyToAspan
+      </h1>
+      <div className="hero-map-band">
+        <HeroFlightMap />
       </div>
 
       {/* Main White Search Widget Card */}
@@ -491,7 +546,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                 }}
               >
                 <Compass size={17} />
-                <span>{tourTabLabel}</span>
+                <span>{lang === 'EN' ? 'Package Tours' : lang === 'RU' ? 'Пакетные туры' : lang === 'KK' ? 'Тур пакеттері' : 'Paket Turlar'}</span>
               </button>
             </div>
 
@@ -708,6 +763,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                     >
                       {filteredTo.map((a, idx) =>
                         renderAirportOption(a, idx, (code) => {
+                          setUserChangedDest(true);
                           onFlightQueryChange({ ...flightQuery, toCode: code });
                         })
                       )}
@@ -1112,7 +1168,23 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
             {invalidTab === activeTab && searchError && (
               <p className="u4-search-error" role="alert">{searchError}</p>
             )}
+            {/* Trust badges & Submit button */}
             <div className="u4-footer-strip">
+              <div className="u4-trust-list">
+                <span className="u4-trust-item">
+                  <ShieldCheck size={16} />
+                  {t.trust3d}
+                </span>
+                <span className="u4-trust-item">
+                  <Tag size={15} />
+                  {t.trustBestPrice}
+                </span>
+                <span className="u4-trust-item">
+                  <Headphones size={15} />
+                  {t.trustSupport}
+                </span>
+              </div>
+
               <button
                 type="button"
                 className="u4-submit-btn"
@@ -1129,19 +1201,74 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
               </button>
             </div>
           </div>
-          <div className="u4-promo-card" key={`${activeTab}-${flightQuery.toCode}`}>
+
+          {/* Right Dynamic Visual Promo Card (Animated on Tab & Route Change) */}
+          <div
+            className="u4-promo-card"
+            key={`${activeTab}-${flightQuery.fromCode}-${flightQuery.toCode}`}
+          >
             <img
-              src={(activeTab === 'flight' ? FLIGHT_DEST_IMAGES[flightQuery.toCode] : undefined) ?? PROMO_IMAGES[activeTab]}
-              alt=""
+              src={
+                activeTab === 'flight' && userChangedDest && FLIGHT_DEST_IMAGES[flightQuery.toCode]
+                  ? FLIGHT_DEST_IMAGES[flightQuery.toCode]
+                  : PROMO_IMAGES[activeTab]
+              }
+              alt={promoContent.title}
               className="u4-promo-bg promo-anim-img"
             />
             <div className="u4-promo-overlay" />
-            <div className="u4-promo-top">
+
+            <div className="u4-promo-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <span className="u4-promo-badge">
+                <Tag size={13} />
+                {t.bestPriceBadge}
+              </span>
               <span className="u4-promo-route-chip">
                 {activeTab === 'flight' ? (
-                  <>{fromAirport.code} <Plane size={11} aria-hidden="true" /> {toAirport.code}</>
-                ) : activeTab === 'hotel' ? t.tabHotel : tourTabLabel}
+                  <>
+                    {fromAirport.code} <Plane size={11} style={{ margin: '0 3px' }} /> {toAirport.code}
+                  </>
+                ) : activeTab === 'hotel' ? (
+                  <>{pm.hotelChip}</>
+                ) : (
+                  <>{lang === 'EN' ? '★ Guided Tours' : lang === 'RU' ? '★ Авторские туры' : lang === 'KK' ? '★ Таңдаулы турлар' : '★ Seçkin Turlar'}</>
+                )}
               </span>
+            </div>
+
+            <div className="u4-promo-bottom">
+              <div className="u4-promo-pills">
+                <span className="u4-promo-stat">
+                  {activeTab === 'flight' ? (
+                    <Plane size={12} />
+                  ) : activeTab === 'hotel' ? (
+                    <Building2 size={12} />
+                  ) : (
+                    <Compass size={12} />
+                  )}
+                  {promoContent.stat1}
+                </span>
+                <span className="u4-promo-stat">
+                  {activeTab === 'flight' ? (
+                    <Zap size={12} />
+                  ) : activeTab === 'hotel' ? (
+                    <Star size={12} />
+                  ) : (
+                    <Sparkles size={12} />
+                  )}
+                  {promoContent.stat2}
+                </span>
+              </div>
+              <h5 className="u4-promo-title">
+                {activeTab === 'flight' && userChangedDest
+                  ? `${fromAirport.city} → ${toAirport.city}`
+                  : promoContent.title}
+              </h5>
+              <p className="u4-promo-sub">
+                {activeTab === 'flight' && userChangedDest
+                  ? pm.routeSub(toAirport.airport)
+                  : promoContent.sub}
+              </p>
             </div>
           </div>
         </div>
