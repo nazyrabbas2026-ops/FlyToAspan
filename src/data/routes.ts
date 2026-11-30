@@ -2,6 +2,8 @@ import type { FlightSearchQuery, HotelSearchQuery, LegalDocKey, PageView } from 
 
 const paths: Record<PageView, string> = {
   home: '/',
+  about: '/hakkimizda',
+  services: '/hizmetler',
   'flight-results': '/ucus-ara',
   'hotel-results': '/otel-ara',
   'tour-results': '/turlar',

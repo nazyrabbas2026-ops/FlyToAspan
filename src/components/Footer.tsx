@@ -14,14 +14,13 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { EMAIL_CONTACT_LABELS, GENERAL_EMAIL, PHONE_DISPLAY, PHONE_HREF, PHONE_SHORT, TICKETS_EMAIL, TRANSLATIONS, WA_HREF } from '../i18n/translations';
-import { LangCode, LegalDocKey, PageView, SearchTab } from '../types';
+import { LangCode, LegalDocKey, PageView } from '../types';
 import { getCookieConsent, isAnalyticsAllowed, saveCookieConsent } from '../utils/analytics';
 
 interface FooterProps {
   lang: LangCode;
   canManage?: boolean;
   onNavigate: (page: PageView) => void;
-  onJumpToTab: (tab: SearchTab) => void;
   onOpenLegal?: (doc: LegalDocKey) => void;
 }
 
@@ -172,7 +171,7 @@ const PREFOOTER_I18N: Record<
 
 const cookiePreferenceKey = 'flytoaspan_cookie_preference_v1';
 
-export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onJumpToTab, onOpenLegal }) => {
+export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onOpenLegal }) => {
   const t = TRANSLATIONS[lang].footer;
   const fl = FOOTER_LINKS_I18N[lang];
   const pf = PREFOOTER_I18N[lang];
@@ -354,19 +353,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onJ
               <h4 className="uff-col-title">{t.corporate}</h4>
               <ul className="uff-links">
                 <li>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onNavigate('home');
-                      setTimeout(
-                        () =>
-                          document
-                            .getElementById('hakkimizda')
-                            ?.scrollIntoView({ behavior: 'smooth' }),
-                        120
-                      );
-                    }}
-                  >
+                  <button type="button" onClick={() => onNavigate('about')}>
                     {fl.corpLinks[0]}
                   </button>
                 </li>
@@ -392,19 +379,13 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onJ
               <h4 className="uff-col-title">{t.services}</h4>
               <ul className="uff-links">
                 <li>
-                  <button type="button" onClick={() => onJumpToTab('flight')}>
-                    {fl.srvLinks[0]}
-                  </button>
+                  <a href="/hizmetler#yurt-ici">{fl.srvLinks[0]}</a>
                 </li>
                 <li>
-                  <button type="button" onClick={() => onJumpToTab('hotel')}>
-                    {fl.srvLinks[1]}
-                  </button>
+                  <a href="/hizmetler#otel">{fl.srvLinks[1]}</a>
                 </li>
                 <li>
-                  <button type="button" onClick={() => onNavigate('tour-results')}>
-                    {fl.srvLinks[2]}
-                  </button>
+                  <a href="/hizmetler#tur">{fl.srvLinks[2]}</a>
                 </li>
                 <li>
                   <button type="button" onClick={() => onNavigate('booking-ops')}>

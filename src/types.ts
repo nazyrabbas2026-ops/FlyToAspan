@@ -1,5 +1,7 @@
 export type PageView =
   | 'home'
+  | 'about'
+  | 'services'
   | 'flight-results'
   | 'hotel-results'
   | 'tour-results'

@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { BrandSignature, CopyBlock } from './CompanyPages';
+import { COMPANY_COPY } from '../i18n/companyCopy';
 import { FlightServiceRequests } from './FlightServiceRequests';
 import {
   Search,
@@ -14,7 +16,7 @@ import {
   Download,
   XCircle,
 } from 'lucide-react';
-import { CAMPAIGNS, CHECKIN_AIRLINES, FAQ_ITEMS, formatDisplayDate, formatPrice } from '../data/mockData';
+import { CAMPAIGNS, CHECKIN_AIRLINES, formatDisplayDate, formatPrice } from '../data/mockData';
 import { CHECKIN_RULES_BY_LANG } from '../data/checkinRules';
 import { EMAIL_CONTACT_LABELS, GENERAL_EMAIL, PHONE_DISPLAY, PHONE_HREF, TICKETS_EMAIL, WA_HREF } from '../i18n/translations';
 import { CurrencyCode, LangCode, SearchTab } from '../types';
@@ -104,15 +106,12 @@ const SUBPAGES_I18N: Record<
     useNow: string;
     ciEye: string;
     ciTitle: string;
-    ciSub: string;
     ciSearchPh: string;
-    ciSteps: [string, string][];
     ciAll: string;
     ciPopular: string;
     ciTr: string;
     ciNote: string;
     helpEye: string;
-    helpTitle: string;
     helpSearchPh: string;
     callCenter: string;
     waSupport: string;
@@ -139,19 +138,12 @@ const SUBPAGES_I18N: Record<
     useNow: 'Hemen Kullan',
     ciEye: 'HIZLI CHECK-IN',
     ciTitle: 'Online Check-In',
-    ciSub: 'Havayolunuzu seçin, PNR kodunuz ve soyadınızla doğrudan resmi check-in ekranına geçin.',
     ciSearchPh: 'Havayolu adı veya IATA kodu (örn: THY, Air Astana, KC)...',
-    ciSteps: [
-      ['1. Havayolunu seç', 'Biletinizdeki havayolunu aşağıdaki listeden bulun.'],
-      ['2. PNR ve soyadını gir', '6 haneli rezervasyon kodunuzu ve soyadınızı yazın.'],
-      ['3. Biniş kartını al', 'Koltuğunuzu seçip dijital biniş kartınızı indirin.'],
-    ],
     ciAll: 'Tümü',
     ciPopular: 'Popüler',
     ciTr: 'Türkiye',
     ciNote: 'Check-in genellikle kalkıştan 24–48 saat önce açılır.',
     helpEye: 'DESTEK MERKEZİ',
-    helpTitle: 'Size nasıl yardımcı olabiliriz?',
     helpSearchPh: 'Soru veya konu arayın (iptal, bagaj, paket tur, check-in)...',
     callCenter: 'Telefon desteği',
     waSupport: 'WhatsApp Destek',
@@ -177,19 +169,12 @@ const SUBPAGES_I18N: Record<
     useNow: 'Use Offer',
     ciEye: 'FAST CHECK-IN',
     ciTitle: 'Online Check-In',
-    ciSub: 'Select your airline and proceed directly to the official check-in portal with your PNR code and last name.',
     ciSearchPh: 'Search airline name or IATA code (e.g., Turkish Airlines, Air Astana, KC)...',
-    ciSteps: [
-      ['1. Select airline', 'Find your operating airline from the directory below.'],
-      ['2. Enter PNR & last name', 'Type your 6-character booking code and passenger surname.'],
-      ['3. Get boarding pass', 'Choose your seat and download your mobile boarding pass.'],
-    ],
     ciAll: 'All',
     ciPopular: 'Popular',
     ciTr: 'Türkiye',
     ciNote: 'Online check-in typically opens 24–48 hours before departure.',
     helpEye: 'SUPPORT CENTER',
-    helpTitle: 'How can we help you?',
     helpSearchPh: 'Search questions or topics (refund, baggage, transfer, check-in)...',
     callCenter: 'Phone support',
     waSupport: 'WhatsApp Support',
@@ -215,19 +200,12 @@ const SUBPAGES_I18N: Record<
     useNow: 'Применить',
     ciEye: 'БЫСТРАЯ РЕГИСТРАЦИЯ',
     ciTitle: 'Онлайн Регистрация (Check-In)',
-    ciSub: 'Выберите авиакомпанию и перейдите к официальной регистрации по коду PNR и фамилии пассажира.',
     ciSearchPh: 'Название авиакомпании или код IATA (напр. THY, Air Astana, KC)...',
-    ciSteps: [
-      ['1. Выберите авиакомпанию', 'Найдите перевозчика в списке ниже.'],
-      ['2. Введите PNR и фамилию', 'Укажите 6-значный код брони и фамилию латиницей.'],
-      ['3. Получите посадочный', 'Выберите место в салоне и скачайте посадочный талон.'],
-    ],
     ciAll: 'Все',
     ciPopular: 'Популярные',
     ciTr: 'Турция',
     ciNote: 'Регистрация обычно открывается за 24–48 часов до вылета.',
     helpEye: 'ЦЕНТР ПОДДЕРЖКИ',
-    helpTitle: 'Чем мы можем вам помочь?',
     helpSearchPh: 'Поиск по вопросам (возврат, багаж, трансфер, регистрация)...',
     callCenter: 'Поддержка по телефону',
     waSupport: 'Поддержка WhatsApp',
@@ -253,19 +231,12 @@ const SUBPAGES_I18N: Record<
     useNow: 'Қазір қолдану',
     ciEye: 'ЖЕДЕЛ ТІРКЕЛУ',
     ciTitle: 'Онлайн Тіркелу (Check-In)',
-    ciSub: 'Әуе компаниясын таңдап, PNR коды мен тегіңіз арқылы ресми тіркелу бетіне өтіңіз.',
     ciSearchPh: 'Әуе компаниясы атауы немесе IATA коды (мыс: THY, Air Astana, KC)...',
-    ciSteps: [
-      ['1. Әуе компаниясын таңдаңыз', 'Билетіңіздегі әуе компаниясын төмендегі тізімнен табыңыз.'],
-      ['2. PNR және тегіңізді енгізіңіз', '6 таңбалы брондау коды мен тегіңізді жазыңыз.'],
-      ['3. Отырғызу талонын алыңыз', 'Орынды таңдап, сандық отырғызу талонын жүктеп алыңыз.'],
-    ],
     ciAll: 'Барлығы',
     ciPopular: 'Танымал',
     ciTr: 'Түркия',
     ciNote: 'Онлайн тіркелу әдетте ұшуға 24–48 сағат қалғанда ашылады.',
     helpEye: 'ҚОЛДАУ ОРТАЛЫҒЫ',
-    helpTitle: 'Сізге қалай көмектесе аламыз?',
     helpSearchPh: 'Сұрақ немесе тақырып іздеңіз (қайтару, жолжүк, трансфер, check-in)...',
     callCenter: 'Телефон арқылы қолдау',
     waSupport: 'WhatsApp Қолдау',
@@ -398,11 +369,12 @@ export const CampaignsPage: React.FC<{
   );
 };
 
-export const OnlineCheckInPage: React.FC<{ lang?: LangCode }> = ({ lang = 'TR' }) => {
+export const OnlineCheckInPage: React.FC<{ lang?: LangCode; preview?: boolean }> = ({ lang = 'TR', preview = true }) => {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'popular' | 'tr'>('all');
   const ui = SUBPAGES_I18N[lang];
   const rules = CHECKIN_RULES_BY_LANG[lang];
+  const copy = COMPANY_COPY[lang];
 
   const airlines = useMemo(() => {
     return CHECKIN_AIRLINES.filter((a) => {
@@ -423,7 +395,7 @@ export const OnlineCheckInPage: React.FC<{ lang?: LangCode }> = ({ lang = 'TR' }
           <div className="section-eyebrow on-dark">{ui.ciEye}</div>
           <h1 className="inner-h1">{ui.ciTitle}</h1>
           <p style={{ color: 'rgba(255,255,255,0.78)', maxWidth: 620, margin: '0 0 20px' }}>
-            {ui.ciSub}
+            {copy.checkin.intro}
           </p>
 
           <div style={{ maxWidth: 480, position: 'relative' }}>
@@ -446,7 +418,8 @@ export const OnlineCheckInPage: React.FC<{ lang?: LangCode }> = ({ lang = 'TR' }
 
       <section className="results-workspace">
         <div className="container">
-          {/* 3 Guide Steps */}
+          {preview && <p className="service-copy-note">{copy.preview}</p>}
+          {/* Check-in options */}
           <div
             style={{
               display: 'grid',
@@ -455,9 +428,9 @@ export const OnlineCheckInPage: React.FC<{ lang?: LangCode }> = ({ lang = 'TR' }
               marginBottom: 28,
             }}
           >
-            {ui.ciSteps.map(([t, d]) => (
+            {copy.checkin.steps.map(([t, d], index) => (
               <div key={t} className="filter-card" style={{ position: 'static' }}>
-                <strong style={{ color: 'var(--aspan-teal-deep)', fontSize: 15 }}>{t}</strong>
+                <h2 style={{ margin: 0, color: 'var(--aspan-teal-deep)', fontSize: 16 }}>{index + 1}. {t}</h2>
                 <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--aspan-text-body)' }}>{d}</p>
               </div>
             ))}
@@ -713,98 +686,34 @@ export const OnlineCheckInPage: React.FC<{ lang?: LangCode }> = ({ lang = 'TR' }
               </a>
             </div>
           </div>
+          <div style={{ marginTop: 24 }}>
+            <CopyBlock section={{ title: copy.checkin.closingTitle, paragraphs: [copy.checkin.closing] }} />
+            <BrandSignature />
+          </div>
         </div>
       </section>
     </>
   );
 };
 
-const HELP_FAQS_I18N: Record<LangCode, Array<{ q: string; a: string }>> = {
-  TR: FAQ_ITEMS,
-  EN: [
-    {
-      q: 'How can I book a flight ticket on FlyToAspan?',
-      a: 'Select your departure and arrival cities, travel dates, and passenger count in the search box and click "Search Flights". Compare baggage & refund rules under "Packages" and complete your reservation securely.',
-    },
-    {
-      q: 'What should I look for when choosing a hotel?',
-      a: 'Check board basis (Bed & Breakfast, All Inclusive, etc.), free cancellation rules, location, and guest ratings. FlyToAspan displays transparent total prices with no hidden fees.',
-    },
-    {
-      q: 'How can I cancel or change my flight ticket?',
-      a: 'Open "Manage Booking" in the top menu and enter your PNR code and passenger surname to request a cancellation or date change online, or contact our 24/7 support desk.',
-    },
-    {
-      q: 'What is included in Package Tours and how are prices updated?',
-      a: 'Package tours bundle round-trip flights and handpicked hotels. Our system scans XML tour operators daily and showcases the best-value packages from 4 different countries.',
-    },
-    {
-      q: 'When does online check-in open for scheduled vs. charter flights?',
-      a: 'For regular scheduled flights, online check-in typically opens 24–48 hours before departure. For charter flights (such as Turkish Airlines charter), online check-in may not be available and check-in is handled at the airport counter.',
-    },
-  ],
-  RU: [
-    {
-      q: 'Как купить авиабилет на FlyToAspan?',
-      a: 'Выберите город вылета и прилёта, даты и количество пассажиров в форме поиска и нажмите «Найти билеты». Сравните нормы багажа во вкладке «Тарифы» и оформите бронирование.',
-    },
-    {
-      q: 'На что обратить внимание при выборе отеля?',
-      a: 'Проверьте тип питания (завтрак, всё включено), условия бесплатной отмены, расположение и рейтинг гостей. На FlyToAspan всегда указана полная итоговая стоимость.',
-    },
-    {
-      q: 'Как отменить или обменять авиабилет?',
-      a: 'Перейдите в раздел «Мои билеты», введите PNR-код и фамилию пассажира для оформления запроса онлайн или свяжитесь со службой поддержки 24/7.',
-    },
-    {
-      q: 'Что входит в пакетные туры и как обновляются цены?',
-      a: 'Пакетные туры включают перелёт и проживание в проверенных отелях. Система ежедневно проверяет XML-фиды и автоматически выводит лучшие туры по 4 странам.',
-    },
-    {
-      q: 'Когда открывается онлайн-регистрация на регулярные и чартерные рейсы?',
-      a: 'На регулярных рейсах онлайн-регистрация открывается за 24–48 часов до вылета. На чартерных рейсах (например, чартеры THY) регистрация обычно проходит только на стойке в аэропорту.',
-    },
-  ],
-  KK: [
-    {
-      q: 'FlyToAspan арқылы ұшақ билетін қалай сатып аламын?',
-      a: 'Іздеу жолағынан ұшу және қону қалаларын, күнін және жолаушы санын таңдап, «Рейс іздеу» батырмасын басыңыз. «Пакеттер» бөлімінен шарттарды салыстырып, брондауды рәсімдеңіз.',
-    },
-    {
-      q: 'Қонақүй таңдағанда неге мән беру керек?',
-      a: 'Тамақтану түрін (таңғы ас, бәрі қосылған), тегін бас тарту шарттарын және орналасуын тексеріңіз. FlyToAspan жасырын төлемсіз толық бағаны көрсетеді.',
-    },
-    {
-      q: 'Билетімді қалай қайтаруға немесе өзгертуге болады?',
-      a: '«Билеттер» бетінен PNR кодыңыз бен тегіңізді енгізіп, онлайн өтінім жіберіңіз немесе 24/7 қолдау желісіне хабарласыңыз.',
-    },
-    {
-      q: 'Пакеттік турларға не кіреді және бағалар қалай жаңарады?',
-      a: 'Пакеттік турларға ұшақ билеті мен таңдаулы қонақүй кіреді. Жүйе күн сайын XML бағаларын тексеріп, 4 елдің ең тиімді турларын витринаға шығарады.',
-    },
-    {
-      q: 'Тұрақты және чартерлік рейстерде онлайн тіркелу қашан ашылады?',
-      a: 'Тұрақты рейстерде онлайн тіркелу ұшуға 24–48 сағат қалғанда ашылады. Чартерлік рейстерде (мысалы, THY charter) тіркелу әуежай тірегінде жүргізіледі.',
-    },
-  ],
-};
-
-export const HelpPage: React.FC<{ lang?: LangCode }> = ({ lang = 'TR' }) => {
+export const HelpPage: React.FC<{ lang?: LangCode; preview?: boolean }> = ({ lang = 'TR', preview = true }) => {
   const [q, setQ] = useState('');
   const [openIdx, setOpenIdx] = useState(0);
   const ui = SUBPAGES_I18N[lang];
-  const localizedFaqs = HELP_FAQS_I18N[lang] || FAQ_ITEMS;
-
-  const items = localizedFaqs.filter(
-    (f) => !q.trim() || f.q.toLowerCase().includes(q.toLowerCase()) || f.a.toLowerCase().includes(q.toLowerCase())
-  );
+  const copy = COMPANY_COPY[lang];
+  const locale = lang.toLowerCase();
+  const query = q.trim().toLocaleLowerCase(locale);
+  const items = copy.help.faqs
+    .map(([question, answer], id) => ({ question, answer, id }))
+    .filter(({ question, answer }) => !query || `${question} ${answer}`.toLocaleLowerCase(locale).includes(query));
 
   return (
     <>
       <div className="inner-hero">
         <div className="container">
           <div className="section-eyebrow on-dark">{ui.helpEye}</div>
-          <h1 className="inner-h1">{ui.helpTitle}</h1>
+          <h1 className="inner-h1">{copy.help.title}</h1>
+          <p className="service-copy-intro">{copy.help.intro}</p>
           <div style={{ maxWidth: 500, position: 'relative', marginTop: 16 }}>
             <Search
               size={18}
@@ -815,6 +724,7 @@ export const HelpPage: React.FC<{ lang?: LangCode }> = ({ lang = 'TR' }) => {
               name="faqSearch"
               className="modal-input"
               style={{ paddingLeft: 44, height: 50, borderRadius: 14 }}
+              aria-label={ui.helpSearchPh}
               placeholder={ui.helpSearchPh}
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -825,6 +735,7 @@ export const HelpPage: React.FC<{ lang?: LangCode }> = ({ lang = 'TR' }) => {
 
       <section className="results-workspace">
         <div className="container">
+          {preview && <p className="service-copy-note">{copy.preview}</p>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, marginBottom: 32 }}>
             <a href={PHONE_HREF} className="filter-card" style={{ position: 'static' }}>
               <Phone size={22} color="#00A8B5" />
@@ -855,22 +766,28 @@ export const HelpPage: React.FC<{ lang?: LangCode }> = ({ lang = 'TR' }) => {
           </div>
 
           <div className="filter-card" style={{ position: 'static', padding: '12px 28px' }}>
-            {items.map((item, idx) => {
-              const isOpen = openIdx === idx;
+            {items.map(({ question, answer, id }) => {
+              const isOpen = openIdx === id;
               return (
-                <div key={item.q} className="faq-item">
+                <div key={id} className="faq-item">
                   <button
                     type="button"
                     className={`faq-q-btn ${isOpen ? 'open' : ''}`}
-                    onClick={() => setOpenIdx(isOpen ? -1 : idx)}
+                    aria-expanded={isOpen}
+                    aria-controls={isOpen ? `help-answer-${id}` : undefined}
+                    onClick={() => setOpenIdx(isOpen ? -1 : id)}
                   >
-                    <span>{item.q}</span>
+                    <span>{id + 1}. {question}</span>
                     <span className="faq-plus">{isOpen ? '−' : '+'}</span>
                   </button>
-                  {isOpen && <div className="faq-a">{item.a}</div>}
+                  {isOpen && <div className="faq-a" id={`help-answer-${id}`}>{answer}</div>}
                 </div>
               );
             })}
+          </div>
+          <div style={{ marginTop: 24 }}>
+            <CopyBlock section={{ title: copy.help.closingTitle, paragraphs: [copy.help.closing] }} />
+            <BrandSignature />
           </div>
         </div>
       </section>
@@ -888,6 +805,7 @@ export const BookingOpsPage: React.FC<{ lang?: LangCode; currency?: CurrencyCode
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelNotice, setCancelNotice] = useState('');
   const ui = SUBPAGES_I18N[lang];
+  const copy = COMPANY_COPY[lang].booking;
 
   const ticketUi = {
     TR: {
@@ -1044,7 +962,7 @@ export const BookingOpsPage: React.FC<{ lang?: LangCode; currency?: CurrencyCode
       <div className="inner-hero">
         <div className="container">
           <div className="section-eyebrow on-dark">{ui.opsEye}</div>
-          <h1 className="inner-h1">{ui.opsTitle}</h1>
+          <h1 className="inner-h1">{copy.title}</h1>
           <p style={{ color: 'rgba(255,255,255,0.78)', maxWidth: 580, margin: 0 }}>
             {ui.opsSub}
           </p>
@@ -1394,6 +1312,15 @@ export const BookingOpsPage: React.FC<{ lang?: LangCode; currency?: CurrencyCode
           )}
         </div>
       </section>
+      <div className="results-workspace">
+        <div className="container service-copy-layout">
+          <div className="panel-card service-copy-card">
+            {copy.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          </div>
+          {copy.sections.map((section) => <CopyBlock key={section.title} section={section} />)}
+          <BrandSignature />
+        </div>
+      </div>
     </>
   );
 };

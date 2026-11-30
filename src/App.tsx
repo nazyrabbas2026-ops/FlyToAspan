@@ -3,6 +3,7 @@ import { Navbar } from './components/Navbar';
 import { HeroSearch } from './components/HeroSearch';
 import { HomeSections } from './components/HomeSections';
 import { Footer } from './components/Footer';
+import { CompanyPages } from './components/CompanyPages';
 import { FlightResultsPage } from './components/FlightResultsPage';
 import { HotelResultsPage } from './components/HotelTransferResults';
 import {
@@ -632,8 +633,11 @@ export const App: React.FC = () => {
             onUseCampaign={handleJumpToTab}
           />
         )}
-        {page === 'checkin' && <OnlineCheckInPage lang={lang} />}
-        {page === 'help' && <HelpPage lang={lang} />}
+        {(page === 'about' || page === 'services') && (
+          <CompanyPages page={page} lang={lang} preview={!catalogVisible} onSearch={handleJumpToTab} />
+        )}
+        {page === 'checkin' && <OnlineCheckInPage lang={lang} preview={!catalogVisible} />}
+        {page === 'help' && <HelpPage lang={lang} preview={!catalogVisible} />}
         {page === 'booking-ops' && <BookingOpsPage lang={lang} currency={currency} />}
 
         <Suspense fallback={<div style={{ padding: '140px 20px', textAlign: 'center', fontWeight: 700, color: 'var(--aspan-text-muted)' }}>FlyToAspan…</div>}>
@@ -721,7 +725,6 @@ export const App: React.FC = () => {
             setPage(p);
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          onJumpToTab={handleJumpToTab}
           onOpenLegal={(doc) => {
             setPage('legal', doc);
             window.scrollTo({ top: 0, behavior: 'smooth' });

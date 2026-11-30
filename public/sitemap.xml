@@ -6,6 +6,14 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://flytoaspan.com/hakkimizda</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://flytoaspan.com/hizmetler</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
     <loc>https://flytoaspan.com/kampanyalar</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>

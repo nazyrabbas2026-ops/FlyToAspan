@@ -7691,3 +7691,90 @@ body {
 .hfm-airport text {
   fill: rgba(235, 240, 246, 0.48);
 }
+/* Informational pages and business copy */
+.service-copy-layout {
+  display: grid;
+  gap: 20px;
+  max-width: 960px;
+}
+
+.service-copy-intro {
+  color: #d9e5ed;
+  line-height: 1.6;
+  max-width: 740px;
+  margin: 12px 0 0;
+}
+
+.service-copy-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.service-copy-nav a {
+  color: #f6f9fb;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  text-decoration: none;
+}
+
+.service-copy-card {
+  scroll-margin-top: 110px;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+
+.service-copy-card h2,
+.service-copy-card p:first-child {
+  margin-top: 0;
+}
+
+.service-copy-card p:last-child {
+  margin-bottom: 0;
+}
+
+.service-copy-card dt {
+  font-weight: 750;
+}
+
+.service-copy-card dd {
+  margin: 4px 0 14px;
+}
+
+.service-copy-entry > .gold-underline-link {
+  margin: 12px 0 0 12px;
+}
+
+.service-copy-note {
+  padding: 12px 16px;
+  margin: 0 0 12px;
+  line-height: 1.6;
+  border: 1px solid var(--aspan-border);
+  border-radius: 12px;
+  background: var(--aspan-bg-soft);
+}
+
+.service-copy-signature {
+  line-height: 1.6;
+}
+
+.service-legal-draft {
+  padding: 12px 0;
+}
+
+.service-legal-draft + .service-legal-draft {
+  border-top: 1px solid var(--aspan-border);
+}
+
+.service-legal-draft summary {
+  cursor: pointer;
+}
+
+.service-legal-draft summary h2 {
+  display: inline;
+  font-size: clamp(1rem, 2.5vw, 1.35rem);
+}
+
+.service-legal-paragraph {
+  white-space: pre-line;
+}

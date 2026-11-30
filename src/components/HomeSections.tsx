@@ -21,7 +21,6 @@ import {
 import {
   AIRLINE_MARQUEE,
   CAMPAIGNS,
-  FAQ_ITEMS,
   getFlightDeals,
   FlightDeal,
   HOTEL_DEALS,
@@ -33,6 +32,7 @@ import {
   formatPrice,
   localizeCityName,
 } from '../data/mockData';
+import { COMPANY_COPY } from '../i18n/companyCopy';
 import { resolveCityImage, resolveRegionColor } from '../utils/cityImages';
 import { localizeXmlText } from '../utils/localizeXmlText';
 import { PHONE_DISPLAY, PHONE_HREF, TRANSLATIONS, WA_HREF } from '../i18n/translations';
@@ -66,7 +66,6 @@ const CONTENT_I18N: Record<
     campaigns: Record<string, { badge: string; title: string; subtitle: string }>;
     transfers: Record<string, { city: string; route: string; specs: string }>;
     whyCols: Array<{ title: string; desc: string; link: string }>;
-    faqs: Array<{ q: string; a: string }>;
   }
 > = {
   TR: {
@@ -128,7 +127,6 @@ const CONTENT_I18N: Record<
         link: 'Hemen ara',
       },
     ],
-    faqs: FAQ_ITEMS,
   },
   EN: {
     license: 'FLYTOASPAN BY INFINITIVE TRAVEL • GLOBAL TRAVEL PLATFORM',
@@ -205,28 +203,6 @@ const CONTENT_I18N: Record<
         title: '24/7 Call Center',
         desc: `We are with you at every step of your trip. Reach us 24/7 for changes and urgent support: ${PHONE_DISPLAY}`,
         link: 'Call now',
-      },
-    ],
-    faqs: [
-      {
-        q: 'How can I book a flight ticket on FlyToAspan?',
-        a: 'Select your departure and arrival cities, travel dates, and passenger count in the search box above and click "Search Flights". Filter by stops, time, or price, compare baggage & refund rules under "Packages", and complete your purchase in seconds with 3D Secure.',
-      },
-      {
-        q: 'What should I look for when choosing a hotel?',
-        a: 'We recommend checking the board basis (Bed & Breakfast, All Inclusive, etc.), free cancellation rules, distance to the center or airport, and guest review scores. FlyToAspan always shows transparent total prices with no hidden fees.',
-      },
-      {
-        q: 'How can I cancel or change my flight ticket?',
-        a: 'Visit the "Manage Booking" page in the top navigation and enter your PNR code and surname. You can request changes or cancellations online according to your fare rules or contact our 24/7 call center for instant assistance.',
-      },
-      {
-        q: 'What is included in Package Tours and how are prices updated?',
-        a: 'Our package tours combine flights and handpicked hotel stays in one bundle. Our system scans XML tour operators daily and automatically showcases the best-value packages from 4 different countries.',
-      },
-      {
-        q: 'When does online check-in open?',
-        a: 'For scheduled (regular) flights, online check-in opens 24–48 hours before departure. For charter flights (e.g., Turkish Airlines charter), online check-in may not be available and check-in is completed at the airport counter. See our Online Check-In page for full rules.',
       },
     ],
   },
@@ -318,28 +294,6 @@ const CONTENT_I18N: Record<
         link: 'Позвонить',
       },
     ],
-    faqs: [
-      {
-        q: 'Как купить авиабилет на FlyToAspan?',
-        a: 'Выберите город вылета и прилета, дату и количество пассажиров в форме поиска и нажмите «Найти билеты». Используйте фильтры по пересадкам и времени, сравните нормы багажа во вкладке «Пакеты» и оплатите билет через 3D Secure.',
-      },
-      {
-        q: 'На что обратить внимание при выборе отеля?',
-        a: 'Рекомендуем проверять тип питания (завтрак, все включено), условия бесплатной отмены, расположение и рейтинг гостей. На FlyToAspan всегда отображается финальная стоимость без скрытых сборов.',
-      },
-      {
-        q: 'Как отменить или обменять авиабилет?',
-        a: 'Перейдите в раздел «Мои билеты» в верхнем меню и введите код бронирования (PNR) и фамилию пассажира. Вы можете отправить запрос онлайн или обратиться в нашу службу поддержки 24/7.',
-      },
-      {
-        q: 'Что входит в пакетные туры и как обновляются цены?',
-        a: 'Пакетные туры включают перелёт и проживание в проверенных отелях. Система ежедневно проверяет XML-цены и автоматически выводит на витрину лучшие туры по 4 странам.',
-      },
-      {
-        q: 'Когда открывается онлайн-регистрация на рейс?',
-        a: 'На регулярных рейсах онлайн-регистрация открывается за 24–48 часов до вылета. На чартерных рейсах (например, чартеры Turkish Airlines) онлайн-регистрация может быть недоступна, а выбор места оплачивается отдельно. Подробности на странице «Онлайн-регистрация».',
-      },
-    ],
   },
   KK: {
     license: 'FLYTOASPAN BY INFINITIVE TRAVEL • ХАЛЫҚАРАЛЫҚ САЯХАТ ПЛАТФОРМАСЫ',
@@ -429,28 +383,6 @@ const CONTENT_I18N: Record<
         link: 'Қазір қоңырау шалу',
       },
     ],
-    faqs: [
-      {
-        q: 'FlyToAspan арқылы ұшақ билетін қалай сатып аламын?',
-        a: 'Басты беттегі іздеу жолағынан ұшу және қону қалаларын, күнін және жолаушы санын таңдап, «Рейс іздеу» батырмасын басыңыз. Сүзгілерді қолданып, «Пакеттер» бөлімінен жүк пен қайтару шарттарын салыстырып, 3D Secure арқылы билетті бірнеше секундта рәсімдей аласыз.',
-      },
-      {
-        q: 'Қонақүй таңдағанда неге мән беру керек?',
-        a: 'Тамақтану түрін (таңғы ас, бәрі қосылған), тегін бас тарту шарттарын, орталыққа қашықтығын және қонақтардың бағалауын тексеруді ұсынамыз. FlyToAspan барлық қонақүйлерде жасырын төлемсіз толық бағаны көрсетеді.',
-      },
-      {
-        q: 'Билетімді қалай қайтаруға немесе күнін өзгертуге болады?',
-        a: 'Жоғарғы мәзірдегі «Билеттер» бетінен PNR кодыңыз бен тегіңізді енгізіп, брондауды тексеріңіз. Тариф ережелеріне сай онлайн өтінім бере аласыз немесе 24/7 қолдау желісіне хабарласа аласыз.',
-      },
-      {
-        q: 'Пакеттік турларға не кіреді және бағалар қалай жаңарады?',
-        a: 'Пакеттік турларға әуе билеті және таңдаулы қонақүй кіреді. Жүйе күн сайын XML бағаларын тексеріп, 4 түрлі елдің ең тиімді турларын витринаға автоматты түрде шығарады.',
-      },
-      {
-        q: 'Онлайн тіркелуді (check-in) қашан жасай аламын?',
-        a: 'Тұрақты (regular) рейстерде онлайн тіркелу ұшуға 24–48 сағат қалғанда ашылады. Чартерлік рейстерде (мысалы, THY charter) онлайн тіркелу болмауы мүмкін. Толық ережелер «Онлайн тіркелу» бетінде берілген.',
-      },
-    ],
   },
 };
 
@@ -468,10 +400,7 @@ const HOME_GUIDE = {
     ticketLabel: 'UÇUŞ BİLETİ', from: 'İstanbul', to: 'Tokyo',
     topics: ['Tümü', 'Bilet', 'Bagaj', 'Check-in'],
     booking: 'Bilet İşlemleri',
-    purchase: { q: 'Uçak bileti nasıl alınır?', a: 'Arama kutusunda uçuş bilgilerinizi girerek uygun seferleri görüntüleyebilir, seçiminizi tamamlayarak biletinizi kolayca alabilirsiniz.' },
-    change: 'Biletimi nasıl değiştirebilirim?',
     baggage: { q: 'Bagaj hakkımı nereden öğrenebilirim?', a: 'Seçtiğiniz uçuşun paket ayrıntılarında kabin ve kayıtlı bagaj haklarını görebilirsiniz.' },
-    checkin: 'Online check-in ne zaman açılır?',
   },
   EN: {
     lead: 'Flight and ticket support between Türkiye and Kazakhstan.',
@@ -517,11 +446,12 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
   const [faqTopic, setFaqTopic] = useState<(typeof FAQ_TOPICS)[number]['id']>('all');
   const [openFaq, setOpenFaq] = useState<string | null>('purchase');
   const guide = HOME_GUIDE[lang];
+  const questions = COMPANY_COPY[lang].help.faqs;
   const faqItems = [
-    { id: 'purchase', topic: 'ticket', ...(lang === 'TR' ? HOME_GUIDE.TR.purchase : loc.faqs[0]) },
-    { id: 'change', topic: 'ticket', ...loc.faqs[2], q: lang === 'TR' ? HOME_GUIDE.TR.change : loc.faqs[2].q },
+    { id: 'purchase', topic: 'ticket', q: questions[0][0], a: questions[0][1] },
+    { id: 'change', topic: 'ticket', q: questions[3][0], a: questions[3][1] },
     { id: 'baggage', topic: 'baggage', ...guide.baggage },
-    { id: 'checkin', topic: 'checkin', ...loc.faqs[4], q: lang === 'TR' ? HOME_GUIDE.TR.checkin : loc.faqs[4].q },
+    { id: 'checkin', topic: 'checkin', q: questions[5][0], a: questions[5][1] },
   ];
   const visibleFaqs = faqItems.filter((item) => faqTopic === 'all' || item.topic === faqTopic);
 
@@ -1265,6 +1195,7 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
               <h2 className="about-h2">{t.aboutTitle}</h2>
               <p className="about-lead">{guide.lead}</p>
               <div className="about-actions">
+                <a href="/hakkimizda" className="gold-underline-link">{COMPANY_COPY[lang].about.title}</a>
                 <a href="#search-hero" className="gold-underline-link">{guide.individual}</a>
                 <button type="button" className="gold-underline-link" onClick={() => onOpenAuth('login')}>
                   {guide.corporate}
@@ -1319,6 +1250,7 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
             {t.faqTitle1}{' '}<span>{t.faqTitle2}</span>
           </h2>
 
+          {!catalogReady && <p className="service-copy-note">{COMPANY_COPY[lang].preview}</p>}
           <div className="home-faq-layout">
             <div className="home-faq-topics" role="group" aria-labelledby="home-faq-title">
               {FAQ_TOPICS.map(({ id, icon: Icon }, index) => (

@@ -74,6 +74,8 @@ const KNOWN_SPA_PATHS = new Set([
   '/kampanyalar',
   '/online-check-in',
   '/yardim',
+  '/hakkimizda',
+  '/hizmetler',
   '/bilet-islemleri',
   '/hesabim',
   '/yonetim',
