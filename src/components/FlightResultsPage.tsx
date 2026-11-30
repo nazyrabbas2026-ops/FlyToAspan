@@ -1,3 +1,4 @@
+import { CharterFlightReview } from './CharterFlightReview';
 import { catalogFlightType, CHARTER_NOTICE_VERSION } from '../../server/flight-type.mjs';
 import { CHARTER_COPY } from '../i18n/charterCopy';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -608,16 +609,6 @@ function describeFare({ flight, pkg }: FlightSelection): string {
   return `${flight.airline} · ${flight.flightNumber} · ${pkg.name}`;
 }
 
-function CharterNotice({ lang, detailed = false }: { lang: LangCode; detailed?: boolean }) {
-  const copy = CHARTER_COPY[lang];
-  return (
-    <div className="flight-charter-notice">
-      <strong>{copy.title}</strong>
-      {detailed ? <ul>{copy.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul> : <p>{copy.summary}</p>}
-    </div>
-  );
-}
-
 export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
   lang = 'TR',
   currency = 'TRY',
@@ -641,6 +632,7 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
   const [airlineFilters, setAirlineFilters] = useState<string[]>([]);
   const [baggageOnly, setBaggageOnly] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [charterReview, setCharterReview] = useState<{ flight: FlightResult; fare?: FarePackage } | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [outboundChoice, setOutboundChoice] = useState<FlightSelection | null>(null);
   const [bookingChoice, setBookingChoice] = useState<FlightSelection | null>(null);
@@ -2025,7 +2017,10 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
                     </label>
                     {isCharterBooking && (
                       <div className="flight-charter-checkout">
-                        <CharterNotice lang={lang} detailed />
+                        <details className="flight-charter-terms">
+                          <summary>{CHARTER_COPY[lang].title}</summary>
+                          <ul>{CHARTER_COPY[lang].rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
+                        </details>
                         <p className="flight-charter-legs">
                           {bookingLegs.filter(({ flight }) => detectCharterFlight(flight)).map(({ flight }) =>
                             `${flight.flightNumber} · ${flight.fromCode} → ${flight.toCode}`
@@ -2416,6 +2411,7 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
                 filtered.map((flight) => {
                   const isCheapest = flight.id === cheapestId;
                   const isExpanded = expandedId === flight.id;
+                  const isCharter = detectCharterFlight(flight);
                   const totalBase = calcPaxFare(flight.basePrice);
 
                   return (
@@ -2504,8 +2500,9 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
                             <button
                               type="button"
                               className="flight-mini-action"
-                              onClick={() => setDetailId(detailId === flight.id ? null : flight.id)}
-                              aria-expanded={detailId === flight.id}
+                              onClick={() => isCharter ? setCharterReview({ flight }) : setDetailId(detailId === flight.id ? null : flight.id)}
+                              aria-haspopup={isCharter ? 'dialog' : undefined}
+                              aria-expanded={isCharter ? undefined : detailId === flight.id}
                             >
                               <Info size={13} />
                               <span>{lang === 'EN' ? 'Details' : lang === 'RU' ? 'Детали' : lang === 'KK' ? 'Толығырақ' : 'Detay'}</span>
@@ -2538,10 +2535,6 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
                           </div>
                         </div>
                       </div>
-
-                      {detectCharterFlight(flight) && (
-                        <CharterNotice lang={lang} detailed={detailId === flight.id} />
-                      )}
 
                       {detailId === flight.id && (
                         <div className="flight-detail-drawer">
@@ -2632,7 +2625,8 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
                                     <button
                                       type="button"
                                       className="pkg-select-sky-btn"
-                                      onClick={() => selectFare({ flight, pkg })}
+                                      onClick={() => isCharter ? setCharterReview({ flight, fare: pkg }) : selectFare({ flight, pkg })}
+                                      aria-haspopup={isCharter ? 'dialog' : undefined}
                                     >
                                       {ui.selectPackage}
                                     </button>
@@ -2651,6 +2645,22 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
           </div>
         </div>
       </section>
+      {charterReview && (
+        <CharterFlightReview
+          flight={charterReview.flight}
+          fare={charterReview.fare}
+          lang={lang}
+          price={formatPrice(calcPaxFare(charterReview.flight.basePrice + (charterReview.fare?.priceDelta ?? 0)), currency)}
+          passengers={ui.paxTotal(totalPax)}
+          onDismiss={() => setCharterReview(null)}
+          onContinue={() => {
+            const { flight, fare } = charterReview;
+            setCharterReview(null);
+            if (fare) selectFare({ flight, pkg: fare });
+            else setExpandedId(flight.id);
+          }}
+        />
+      )}
     </>
   );
 };

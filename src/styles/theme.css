@@ -7779,29 +7779,21 @@ body {
   white-space: pre-line;
 }
 
-.flight-charter-notice {
-  margin: 12px 0;
-  padding: 11px 14px;
-  border: 1px solid #e2c58e;
-  border-inline-start-width: 4px;
-  border-radius: 11px;
-  background: #fff8e8;
-  color: #684514;
-  font-size: 13px;
-  line-height: 1.55;
+.flight-charter-terms {
+  color: var(--aspan-text-body);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-.flight-charter-notice p {
-  margin: 3px 0 0;
+.flight-charter-terms summary {
+  width: fit-content;
+  font-weight: 700;
+  cursor: pointer;
 }
 
-.flight-charter-notice ul {
-  margin: 6px 0 0;
+.flight-charter-terms ul {
+  margin: 6px 0;
   padding-inline-start: 18px;
-}
-
-.flight-charter-notice li + li {
-  margin-top: 4px;
 }
 
 .flight-charter-checkout {
