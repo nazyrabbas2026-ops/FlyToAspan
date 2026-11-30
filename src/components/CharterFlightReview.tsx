@@ -1,57 +1,62 @@
 import { useEffect, useRef } from 'react';
-import { ArrowRight, Briefcase, ChevronDown, Info, Luggage, Plane, X } from 'lucide-react';
-import { formatDisplayDate, localizeCityName, localizeDurationLabel, type FarePackage, type FlightResult } from '../data/mockData';
+import { ArrowRight, Backpack, Info, Luggage, Plane, X } from 'lucide-react';
+import { AIRPORTS, formatDisplayDate, localizeCityName, localizeDurationLabel, type FarePackage, type FlightResult } from '../data/mockData';
 import { CHARTER_COPY } from '../i18n/charterCopy';
 import type { LangCode } from '../types';
 import './CharterFlightReview.css';
 
 const labels = {
   TR: {
-    details: 'Uçuş detayları', close: 'Kapat', cabin: 'Kabin bagajı', checked: 'Kayıtlı bagaj',
-    notes: 'Charter koşulları', timing: 'Uçuş saati veya terminal değişebilir.',
-    conditions: 'Check-in, iade ve değişiklik koşulları seçilen bilete bağlıdır.',
-    from: 'Başlangıç fiyatı', packages: 'Paketleri gör', next: 'Rezervasyona devam et',
-    stops: (count: number) => count ? `${count} aktarma` : 'Aktarmasız',
+    details: 'Uçuş detayları', close: 'Kapat', cabin: 'El bagajı', checked: 'Kayıtlı bagaj', bags: 'Bagaj hakkı',
+    documents: 'Pasaportunuzun geçerliliğini ve varsa vize veya transit vize şartlarını seyahatten önce kontrol edin.',
+    economy: 'Ekonomi', business: 'Business', stops: (count: number) => count ? `${count} aktarma` : 'Aktarmasız',
+    from: 'Başlangıç fiyatı', packages: 'Paketleri gör', next: 'Rezervasyona devam et', preview: 'Örnek uçuş · Satış kapalı',
   },
   EN: {
-    details: 'Flight details', close: 'Close', cabin: 'Cabin baggage', checked: 'Checked baggage',
-    notes: 'Charter terms', timing: 'Flight times or terminals may change.',
-    conditions: 'Check-in, refunds and changes depend on your selected fare.',
-    from: 'Starting from', packages: 'View fares', next: 'Continue to booking',
-    stops: (count: number) => count ? `${count} stop(s)` : 'Nonstop',
+    details: 'Flight details', close: 'Close', cabin: 'Cabin baggage', checked: 'Checked baggage', bags: 'Baggage allowance',
+    documents: 'Check your passport validity and any visa or transit visa requirements before travelling.',
+    economy: 'Economy', business: 'Business', stops: (count: number) => count ? `${count} stop(s)` : 'Nonstop',
+    from: 'Starting from', packages: 'View fares', next: 'Continue to booking', preview: 'Sample flight · Sales closed',
   },
   RU: {
-    details: 'Детали рейса', close: 'Закрыть', cabin: 'Ручная кладь', checked: 'Багаж',
-    notes: 'Условия чартерного рейса', timing: 'Время рейса или терминал могут измениться.',
-    conditions: 'Условия регистрации, возврата и обмена зависят от выбранного тарифа.',
-    from: 'Цена от', packages: 'Посмотреть тарифы', next: 'Продолжить бронирование',
-    stops: (count: number) => count ? `Пересадок: ${count}` : 'Без пересадок',
+    details: 'Детали рейса', close: 'Закрыть', cabin: 'Ручная кладь', checked: 'Багаж', bags: 'Нормы багажа',
+    documents: 'Перед поездкой проверьте срок действия паспорта, а также требования к визе и транзитной визе.',
+    economy: 'Эконом', business: 'Бизнес', stops: (count: number) => count ? `Пересадок: ${count}` : 'Без пересадок',
+    from: 'Цена от', packages: 'Посмотреть тарифы', next: 'Продолжить бронирование', preview: 'Пример рейса · Продажи закрыты',
   },
   KK: {
-    details: 'Рейс мәліметтері', close: 'Жабу', cabin: 'Қол жүгі', checked: 'Тіркелетін жүк',
-    notes: 'Чартерлік рейс шарттары', timing: 'Рейс уақыты немесе терминал өзгеруі мүмкін.',
-    conditions: 'Тіркелу, қайтару және өзгерту шарттары таңдалған тарифке байланысты.',
-    from: 'Бастапқы баға', packages: 'Тарифтерді көру', next: 'Брондауды жалғастыру',
-    stops: (count: number) => count ? `Ауысып отыру: ${count}` : 'Тікелей рейс',
+    details: 'Рейс мәліметтері', close: 'Жабу', cabin: 'Қол жүгі', checked: 'Тіркелетін жүк', bags: 'Жүк нормасы',
+    documents: 'Сапар алдында паспортыңыздың жарамдылық мерзімін, виза мен транзиттік виза талаптарын тексеріңіз.',
+    economy: 'Эконом', business: 'Бизнес', stops: (count: number) => count ? `Ауысып отыру: ${count}` : 'Тікелей рейс',
+    from: 'Бастапқы баға', packages: 'Тарифтерді көру', next: 'Брондауды жалғастыру', preview: 'Үлгі рейс · Сатылым жабық',
   },
 };
 
-export function CharterFlightReview({ flight, fare, lang, price, passengers, onDismiss, onContinue }: {
+export function CharterFlightReview({ flight, fare, lang, price, passengers, preview = false, onDismiss, onContinue }: {
   flight: FlightResult;
   fare?: FarePackage;
   lang: LangCode;
   price: string;
   passengers: string;
+  preview?: boolean;
   onDismiss: () => void;
-  onContinue: () => void;
+  onContinue?: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const ui = labels[lang];
   const copy = CHARTER_COPY[lang];
   const baggageFare = fare ?? flight.packages[0];
-  const origin = localizeCityName(flight.fromCity, lang);
-  const destination = localizeCityName(flight.toCity, lang);
+  const origin = {
+    city: localizeCityName(flight.fromCity, lang), code: flight.fromCode,
+    time: flight.departTime, date: flight.departureDate,
+  };
+  const destination = {
+    city: localizeCityName(flight.toCity, lang), code: flight.toCode,
+    time: flight.arriveTime, date: flight.arrivalDate,
+  };
+  const summary = [localizeDurationLabel(flight.durationLabel, flight.durationMinutes, lang), ui.stops(flight.stops)];
+  if (baggageFare) summary.push(baggageFare.cabin === 'BUSINESS' ? ui.business : ui.economy);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -59,6 +64,23 @@ export function CharterFlightReview({ flight, fare, lang, price, passengers, onD
     closeRef.current?.focus();
     return () => dialog?.close();
   }, []);
+
+  const airportRow = (point: typeof origin) => {
+    const airport = AIRPORTS.find(({ code }) => code === point.code)?.airport;
+    return (
+      <li>
+        <span className="fp-marker fp-point" aria-hidden="true"><span className="fp-dot" /></span>
+        <div>
+          <p className="fp-airport">{point.city} <span>{point.code}</span></p>
+          {airport && airport !== point.city && <p className="fp-airport-name">{airport}</p>}
+        </div>
+        <div className="fp-time">
+          <time dateTime={point.time}>{point.time}</time>
+          <span>{formatDisplayDate(point.date, lang)}</span>
+        </div>
+      </li>
+    );
+  };
 
   return (
     <dialog
@@ -73,79 +95,71 @@ export function CharterFlightReview({ flight, fare, lang, price, passengers, onD
       }}
     >
       <div className="charter-review-shell">
-        <header className="charter-review-header">
-          <div className="charter-review-heading">
-            <h2 id="charter-review-title">{ui.details}</h2>
-            <button ref={closeRef} type="button" className="charter-review-close" aria-label={ui.close} onClick={() => dialogRef.current?.close()}>
+        <header className="fp-header">
+          <div className="fp-heading">
+            <div>
+              <h2 id="charter-review-title">{ui.details}</h2>
+              {preview && <p className="fp-preview-label">{ui.preview}</p>}
+            </div>
+            <button ref={closeRef} type="button" className="fp-close" aria-label={ui.close} onClick={() => dialogRef.current?.close()}>
               <X size={19} aria-hidden="true" />
             </button>
           </div>
-          <div className="charter-review-route">
-            <span>{origin}</span><ArrowRight size={20} aria-hidden="true" /><span>{destination}</span>
-          </div>
-          <span className="charter-review-badge">{copy.title}</span>
+          <p className="fp-summary">
+            <span className="fp-summary-point"><time dateTime={origin.time}>{origin.time}</time><strong>{origin.city}</strong><small>{origin.code}</small></span>
+            <ArrowRight aria-hidden="true" />
+            <span className="fp-summary-point fp-summary-arrival"><strong>{destination.city}</strong><small>{destination.code}</small><time dateTime={destination.time}>{destination.time}</time></span>
+          </p>
         </header>
 
-        <div className="charter-review-body">
-          <section className="charter-review-itinerary" aria-label={`${origin} – ${destination}`}>
-            <div className="charter-review-carrier">
-              <Plane size={16} aria-hidden="true" />
-              <strong>{flight.airline}</strong>
-              <span>{flight.flightNumber}</span>
-            </div>
-            <dl className="charter-review-timeline">
-              {[
-                { code: flight.fromCode, city: origin, time: flight.departTime, date: flight.departureDate },
-                { code: flight.toCode, city: destination, time: flight.arriveTime, date: flight.arrivalDate },
-              ].map((point, index) => (
-                <div className="charter-review-point" key={index}>
-                  <dt><strong>{point.time}</strong><span>{formatDisplayDate(point.date, lang)}</span></dt>
-                  <dd><strong>{point.city} <span>{point.code}</span></strong></dd>
+        <div className="fp-body">
+          <aside className="fp-notice">
+            <span className="fp-notice-icon"><Info aria-hidden="true" /></span>
+            <p>{ui.documents}</p>
+          </aside>
+          <section className={`fp-frame${baggageFare ? '' : ' fp-frame-no-bags'}`} aria-label={`${origin.city} – ${destination.city}`}>
+            <ol className="fp-itinerary">
+              {airportRow(origin)}
+              <li>
+                <span className="fp-marker fp-leg-marker" aria-hidden="true"><span><Plane /></span></span>
+                <div className="fp-leg">
+                  <strong>{flight.airline}</strong><span className="fp-flight-number">{flight.flightNumber}</span>
+                  <p className="fp-carrier-sub">{summary.join(' · ')}</p>
                 </div>
-              ))}
-            </dl>
-            <div className="charter-review-duration">
-              {localizeDurationLabel(flight.durationLabel, flight.durationMinutes, lang)} · {ui.stops(flight.stops)}
-            </div>
+              </li>
+              {airportRow(destination)}
+            </ol>
+            {baggageFare && (
+              <dl className="fp-bags" aria-label={`${ui.bags} · ${baggageFare.name}`}>
+                <div className="fp-bag">
+                  <dt><span className="fp-bag-icon"><Luggage aria-hidden="true" /></span><span>{ui.checked}</span></dt>
+                  <dd>{baggageFare.checkedBag}</dd>
+                </div>
+                <div className="fp-bag">
+                  <dt><span className="fp-bag-icon"><Backpack aria-hidden="true" /></span><span>{ui.cabin}</span></dt>
+                  <dd>{baggageFare.cabinBag}</dd>
+                </div>
+              </dl>
+            )}
           </section>
 
-          {baggageFare && (
-            <section className="charter-review-baggage" aria-label={baggageFare.name}>
-              <h3>{baggageFare.name}</h3>
-              <div>
-                <span><Briefcase size={17} aria-hidden="true" />{ui.cabin}</span>
-                <strong>{baggageFare.cabinBag}</strong>
-              </div>
-              <div>
-                <span><Luggage size={17} aria-hidden="true" />{ui.checked}</span>
-                <strong>{baggageFare.checkedBag}</strong>
-              </div>
-            </section>
-          )}
-
-          <aside className="charter-review-note">
-            <Info size={17} aria-hidden="true" />
+          <aside className="fp-notice" aria-labelledby="charter-review-notice">
+            <span className="fp-notice-icon"><Info aria-hidden="true" /></span>
             <div>
-              <p>{ui.timing}</p>
-              <p>{ui.conditions}</p>
-              <details>
-                <summary>{ui.notes}<ChevronDown size={14} aria-hidden="true" /></summary>
-                <ul>{copy.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
-              </details>
+              <h3 id="charter-review-notice">{copy.title}</h3>
+              {preview && lang === 'TR' ? <p>{CHARTER_COPY.TR.previewNotice}</p> : copy.rules.map((rule) => <p key={rule}>{rule}</p>)}
             </div>
           </aside>
         </div>
 
-        <footer className="charter-review-footer">
-          <div className="charter-review-price">
-            <span>{fare ? passengers : ui.from}</span>
-            <strong>{price}</strong>
-          </div>
-          <button type="button" className="charter-review-next" onClick={() => {
+        <footer className="fp-footer">
+          <dl><dt>{fare ? passengers : ui.from}</dt><dd>{price}</dd></dl>
+          <button type="button" className="fp-button" onClick={() => {
             dialogRef.current?.close();
-            onContinue();
+            onContinue?.();
           }}>
-            {fare ? ui.next : ui.packages}<ArrowRight size={17} aria-hidden="true" />
+            {onContinue ? (fare ? ui.next : ui.packages) : ui.close}
+            {onContinue && <ArrowRight size={17} aria-hidden="true" />}
           </button>
         </footer>
       </div>

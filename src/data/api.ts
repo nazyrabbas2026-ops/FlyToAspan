@@ -112,6 +112,7 @@ export interface AdminCatalog {
     departTime: string; arriveTime: string; duration: string; operator: string; baggage: string;
     flightDate?: string; priceTRY: number; quota: number; active: boolean;
     flightType?: string; serviceType?: string; isCharter?: boolean | string | number;
+    cabinBaggage?: string; arrivalDate?: string; durationMinutes?: number; stops?: number;
   }[];
   providers: {
     id: string; name: string; protocol: string; category: string; apiUrl: string;

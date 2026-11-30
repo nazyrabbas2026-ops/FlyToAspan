@@ -719,12 +719,13 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
         const [ah = '14', am = '00'] = mf.arriveTime.split(':');
         const depMins = Number(dh) * 60 + Number(dm);
         const arrMins = Number(ah) * 60 + Number(am);
-        const durMins = arrMins > depMins ? arrMins - depMins : (24 * 60 - depMins + arrMins);
+        const durMins = mf.durationMinutes ?? (arrMins >= depMins ? arrMins - depMins : 24 * 60 - depMins + arrMins);
         const nextDay = arrMins < depMins ? 1 : 0;
         const xmlAdjustedPrice = applyOperatorXmlMarkup(mf.priceTRY, mf.operator);
         const locOperator = localizeOperatorText(mf.operator, lang);
         const blockSeatWord =
           lang === 'EN' ? 'Block Seat' : lang === 'RU' ? 'Блок мест' : lang === 'KK' ? 'Блок орын' : 'Blok Koltuk';
+        const baggageUnknown = { TR: 'Belirtilmemiş', EN: 'Not specified', RU: 'Не указано', KK: 'Көрсетілмеген' }[lang];
         const isCharter = catalogFlightType(mf) === 'charter';
         const pkgTitle = isCharter && !/blok koltuk|block seat|блок мест|блок орын/i.test(locOperator)
           ? `${locOperator} ${blockSeatWord}`
@@ -740,14 +741,14 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
           toCode: mf.toCode.toUpperCase(),
           toCity: localizeCityName(toObj?.city || mf.toCode.toUpperCase(), lang),
           departureDate: query.departDate,
-          arrivalDate: addCalendarDays(query.departDate, nextDay),
+          arrivalDate: mf.arrivalDate || addCalendarDays(query.departDate, nextDay),
           departTime: mf.departTime,
           arriveTime: mf.arriveTime,
           departMinutes: depMins,
           arriveMinutes: arrMins,
           durationMinutes: durMins,
-          durationLabel: localizeDurationLabel(mf.duration, durMins, lang),
-          stops: 0,
+          durationLabel: localizeDurationLabel(mf.durationMinutes ? undefined : mf.duration, durMins, lang),
+          stops: mf.stops ?? 0,
           seatsLeft: mf.quota,
           basePrice: xmlAdjustedPrice,
           netCostTRY: mf.priceTRY,
@@ -759,8 +760,8 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
               name: pkgTitle,
               cabin: 'ECONOMY',
               priceDelta: 0,
-              cabinBag: localizeBaggageText('8 kg kabin bagajı', lang),
-              checkedBag: localizeBaggageText(mf.baggage || '20 kg bagaj', lang),
+              cabinBag: mf.cabinBaggage ? localizeBaggageText(mf.cabinBaggage, lang) : baggageUnknown,
+              checkedBag: mf.baggage ? localizeBaggageText(mf.baggage, lang) : baggageUnknown,
               refundable: false,
               refundText:
                 lang === 'EN'

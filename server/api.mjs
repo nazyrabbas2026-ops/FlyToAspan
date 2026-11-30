@@ -111,7 +111,7 @@ const catalogFields = {
   flights: {
     airline: 80, airlineCode: 8, flightNumber: 20, fromCode: 8, toCode: 8,
     departTime: 10, arriveTime: 10, duration: 24, operator: 60, baggage: 40,
-    flightDate: 'optional:16', priceTRY: 'integer', quota: 'integer', active: 'boolean',
+    flightDate: 'optional:16', arrivalDate: 'optional:16', cabinBaggage: 'optional:40', priceTRY: 'integer', quota: 'integer', active: 'boolean',
   },
   providers: {
     name: 100, protocol: 24, category: 32, apiUrl: 240,
@@ -493,6 +493,22 @@ function validateCatalogItems(section, items) {
         const valid = rule === 'boolean' ? typeof value === 'boolean' :
           Number.isInteger(value) && value >= 0 && value <= 100_000_000;
         if (!valid) fail(400, 'Kayıt geçersiz.');
+        cleaned[key] = value;
+      }
+    }
+    if (section === 'flights') {
+      const flightType = explicitFlightType(item);
+      if (flightType) cleaned.flightType = flightType;
+      if (cleaned.arrivalDate) {
+        isoDate(cleaned.arrivalDate);
+        if (cleaned.flightDate && cleaned.arrivalDate < cleaned.flightDate) fail(400, 'Varış tarihi kalkıştan önce olamaz.');
+      }
+      for (const [key, limit] of [['durationMinutes', 4320], ['stops', 10]]) {
+        const value = item[key];
+        if (value == null) continue;
+        if (!Number.isInteger(value) || value < (key === 'durationMinutes' ? 1 : 0) || value > limit) {
+          fail(400, 'Uçuş süresi veya aktarma sayısı geçersiz.');
+        }
         cleaned[key] = value;
       }
     }

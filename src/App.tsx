@@ -29,6 +29,7 @@ import {
 } from './data/routes';
 import { trackAnalyticsEvent } from './utils/analytics';
 
+const CharterFlightPreview = lazy(() => import('./components/CharterFlightPreview'));
 const MemberPanel = lazy(() =>
   import('./components/MemberPanel').then((m) => ({ default: m.MemberPanel }))
 );
@@ -159,6 +160,8 @@ export const App: React.FC = () => {
   const [sessionLoading, setSessionLoading] = useState(true);
   const [signupPreview, setSignupPreview] = useState<boolean | null>(null);
   const catalogVisible = signupPreview === false;
+  const charterPreview = signupPreview === true && page === 'flight-results' &&
+    new URLSearchParams(window.location.search).get('charter-preview') === '1';
   const catalogPage = page === 'flight-results' || page === 'hotel-results' ||
     page === 'tour-results' || page === 'campaigns';
   const previewText = {
@@ -497,7 +500,12 @@ export const App: React.FC = () => {
             </div>
           </section>
         )}
-        {catalogPage && signupPreview === true && (
+        {charterPreview && !showOpening && (
+          <Suspense fallback={null}>
+            <CharterFlightPreview lang={lang} currency={currency} />
+          </Suspense>
+        )}
+        {catalogPage && signupPreview === true && !charterPreview && (
           <section className="inner-hero">
             <div className="container">
               <h1 className="inner-h1">FlyToAspan</h1>

@@ -599,6 +599,11 @@ test('FlyToAspan API & Security Suite', async (t) => {
             arriveTime: '06:40',
             duration: '5s 25d',
             baggage: '20 kg + 8 kg',
+            serviceType: 'Чартерный рейс',
+            cabinBaggage: '1 parça',
+            arrivalDate: '2026-12-05',
+            durationMinutes: 325,
+            stops: 0,
             priceTRY: 6200,
             quota: 8,
             operator: 'FUN&SUN',
@@ -608,6 +613,12 @@ test('FlyToAspan API & Security Suite', async (t) => {
       },
     });
     assert.equal(mfSave.status, 200);
+    const [savedFlight] = mfSave.json.entry.items;
+    assert.equal(savedFlight.flightType, 'charter');
+    assert.equal(savedFlight.cabinBaggage, '1 parça');
+    assert.equal(savedFlight.arrivalDate, '2026-12-05');
+    assert.equal(savedFlight.durationMinutes, 325);
+    assert.equal(savedFlight.stops, 0);
 
     const pubCat = await call(env.origin, '/api/catalog');
     assert.equal(pubCat.status, 200);

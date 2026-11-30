@@ -2,6 +2,7 @@ import type { LangCode } from '../types';
 
 export const CHARTER_COPY = {
   TR: {
+    previewNotice: 'Bu bir charter (tarifesiz) uçuş veya özel bilettir. Biletleme süreci hava yolu tarafından gerçekleşmez ve uçuşa 12 saat kalana kadar güncellenebilir. İade ve değişiklik yapılamaz. Check-in için hava yolu ile iletişime geçmeniz gerekebilir.',
     title: 'Charter (tarifesiz) uçuş',
     summary: 'Bu seferde biletleme, bagaj, check-in, iptal ve değişiklik koşulları farklı olabilir.',
     rules: [
@@ -45,4 +46,4 @@ export const CHARTER_COPY = {
     accept: 'Таңдалған чартерлік рейстің шарттарын оқып, қабылдаймын. Жолаушы деректерін жол жүру құжаттарымен салыстырдым.',
     required: 'Жалғастыру үшін чартерлік рейс шарттарын қабылдаңыз.',
   },
-} satisfies Record<LangCode, { title: string; summary: string; rules: string[]; accept: string; required: string }>;
+} satisfies Record<LangCode, { title: string; summary: string; previewNotice?: string; rules: string[]; accept: string; required: string }>;
