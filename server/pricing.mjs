@@ -1,3 +1,5 @@
+import { catalogFlightType, declaresCharter, explicitFlightType } from './flight-type.mjs';
+
 // Authoritative Server-Side Pricing & Rule Precedence Engine for FlyToAspan
 // Rule Precedence (clearly ordered & auditable):
 //   1. Active Airline / Route Specific Rule (`catalog:rules`) overrides Global Flight Markup
@@ -219,10 +221,49 @@ function computeSingleLegBase({ fromCode, toCode, flightNumber, airline, airline
   return { unitSaleTRY, unitNetTRY: Math.min(unitSaleTRY, unitNetTRY), appliedRule };
 }
 
+function bookingHasCharter(type, body, ctx, catalog) {
+  if (type !== 'Uçak') return false;
+  const declaredType = explicitFlightType(body);
+  if (declaredType === 'charter' || (!declaredType && declaresCharter(body))) return true;
+
+  const dateLegs = (items) => (Array.isArray(items) ? items.slice(0, 4) : []).map((leg, index) => ({
+    ...leg,
+    departureDate: leg?.departureDate || leg?.date || (index === 0 ? body.date : body.returnDate),
+  }));
+  const legs = [...dateLegs(ctx?.legs), ...dateLegs(body.legs)];
+  if (!legs.length) {
+    const [fromCode, toCode] = [...String(body.title || '').matchAll(/\(([A-Z]{3})\)/g)].map((match) => match[1]);
+    legs.push({
+      fromCode: ctx?.fromCode || fromCode,
+      toCode: ctx?.toCode || toCode,
+      flightNumber: body.flightNumber || ctx?.flightNumber,
+      departureDate: body.date,
+    });
+  }
+  const upper = (value) => String(value || '').trim().toUpperCase();
+  return legs.some((leg) => {
+    const number = upper(leg?.flightNumber);
+    if (!number) return false;
+    const date = leg.departureDate;
+    const matches = catalog.filter((flight) =>
+      flight.active &&
+      upper(flight.flightNumber) === number &&
+      upper(flight.fromCode) === upper(leg.fromCode) &&
+      upper(flight.toCode) === upper(leg.toCode) &&
+      (!date || !flight.flightDate || flight.flightDate === date)
+    );
+    return matches.length
+      ? matches.some((flight) => catalogFlightType(flight) === 'charter')
+      : declaresCharter(leg) || INTL_TEMPLATES.some(({ charter, code, numBase }) =>
+        charter && (number === code + numBase || number === code + (numBase + 1)));
+  });
+}
+
 export function verifyAndComputeBookingPrice(db, body, user, { isAdminManual = false } = {}) {
   const inputs = readServerPricingInputs(db);
   const type = body.type;
   const ctx = body.pricingContext && typeof body.pricingContext === 'object' ? body.pricingContext : null;
+  const charter = bookingHasCharter(type, body, ctx, inputs.flights);
 
   let orgDiscountPercent = 0;
   if (user?.organization_id) {
@@ -288,6 +329,7 @@ export function verifyAndComputeBookingPrice(db, body, user, { isAdminManual = f
       return {
         authoritative: true,
         price: finalPrice,
+        charter,
         netCostTRY: Math.min(finalPrice, netSubtotal),
         profitTRY: Math.round(finalPrice - Math.min(finalPrice, netSubtotal)),
         appliedRule: [...new Set(appliedRules)].join(' + ') +
@@ -389,6 +431,7 @@ export function verifyAndComputeBookingPrice(db, body, user, { isAdminManual = f
   return {
     authoritative: false,
     price: submitted,
+    charter,
     appliedRule: isAdminManual ? 'Yönetici Manuel Fiyat' : 'Sunucu Tarife Doğrulaması (Standart)',
   };
 }

@@ -111,6 +111,7 @@ export interface AdminCatalog {
     id: string; airline: string; airlineCode: string; flightNumber: string; fromCode: string; toCode: string;
     departTime: string; arriveTime: string; duration: string; operator: string; baggage: string;
     flightDate?: string; priceTRY: number; quota: number; active: boolean;
+    flightType?: string; serviceType?: string; isCharter?: boolean | string | number;
   }[];
   providers: {
     id: string; name: string; protocol: string; category: string; apiUrl: string;
@@ -401,6 +402,7 @@ export const api = {
 export type BookingDraft = Pick<BookingRecord, 'type' | 'title' | 'subtitle' | 'date' | 'returnDate' | 'passenger' | 'passengersDetail' | 'legs' | 'contactEmail' | 'contactPhone' | 'providerSource' | 'netCostTRY' | 'profitTRY' | 'price' | 'departTime' | 'arriveTime' | 'flightNumber' | 'airline' | 'baggage' | 'cabin' | 'duration' | 'autoCheckin' | 'autoCheckinFeeTRY' | 'couponCode'> & {
   lookupSurname: string;
   isCharter?: boolean;
+  charterNoticeVersion?: string;
   idempotencyKey?: string;
   pricingContext?: Record<string, unknown>;
   expectedPrice?: number;

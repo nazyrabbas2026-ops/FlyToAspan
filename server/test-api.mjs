@@ -1,3 +1,4 @@
+import { CHARTER_NOTICE_VERSION } from './flight-type.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import test from 'node:test';
@@ -636,6 +637,7 @@ test('FlyToAspan API & Security Suite', async (t) => {
         departTime: '23:15',
         arriveTime: '06:40',
         flightNumber: 'DV781',
+        charterNoticeVersion: CHARTER_NOTICE_VERSION,
         airline: 'SCAT Airlines',
         baggage: '20 kg + 8 kg',
       },
@@ -1084,6 +1086,7 @@ test('FlyToAspan API & Security Suite', async (t) => {
         airline: 'SCAT Airlines Charter',
         providerSource: 'Kompas / SAMO Charter XML',
         isCharter: true,
+        charterNoticeVersion: CHARTER_NOTICE_VERSION,
         date: '2026-12-30',
         passenger: 'Jalia Coskun',
         lookupSurname: 'Coskun',
@@ -1102,6 +1105,7 @@ test('FlyToAspan API & Security Suite', async (t) => {
         subtitle: 'SCAT Airlines Charter · DV5241',
         airline: 'SCAT Airlines Charter',
         isCharter: true,
+        charterNoticeVersion: CHARTER_NOTICE_VERSION,
         date: '2026-12-30',
         passenger: 'Jalia Coşkun',
         lookupSurname: 'Coşkun',
@@ -1128,6 +1132,7 @@ test('FlyToAspan API & Security Suite', async (t) => {
         airline: 'SCAT Airlines Charter',
         providerSource: 'Kompas / SAMO Charter XML',
         isCharter: true,
+        charterNoticeVersion: CHARTER_NOTICE_VERSION,
         date: '2026-12-30',
         passenger: 'JALIA COSKUN',
         lookupSurname: 'COSKUN',
@@ -1146,6 +1151,8 @@ test('FlyToAspan API & Security Suite', async (t) => {
       },
     });
     assert.equal(charterValid.status, 201);
+    assert.equal(charterValid.json.booking.charterAcceptance.version, CHARTER_NOTICE_VERSION);
+    assert.ok(charterValid.json.booking.charterAcceptance.acceptedAt <= Date.now());
 
     const regularValid = await call(env.origin, '/api/bookings', {
       method: 'POST',
@@ -1453,4 +1460,49 @@ test('Only a configured ingress peer can provide canonical request metadata', ()
   assert.deepEqual(network.resolve(req('::1', { 'x-real-ip': '192.0.2.1, 192.0.2.2' })), { ip: '::1', protocol: 'http' });
   assert.deepEqual(trustedProxyIps('').resolve(req('::1', canonical, true)), { ip: '::1', protocol: 'https' });
   assert.throws(() => trustedProxyIps('localhost'), /FLYTOASPAN_TRUSTED_PROXY_IPS/);
+});
+
+
+test('Catalog flight types require a recorded charter approval for the affected leg', async (t) => {
+  const env = await startTestServer();
+  t.after(() => env.close());
+  const date = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const out = { id:'scheduled-1', flightNumber:'DV801', fromCode:'ALA', toCode:'AYT', flightDate:date };
+  const inbound = { id:'charter-1', flightNumber:'DV802', fromCode:'AYT', toCode:'ALA', flightDate:date };
+  env.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run('catalog:flights', JSON.stringify({
+    revision: 1,
+    items: [
+      { ...out, airline:'SCAT', flightType:'regular', active:true, priceTRY:6500 },
+      { ...inbound, airline:'SCAT', serviceType:'Чартерный рейс', active:true, priceTRY:6500 },
+    ],
+  }));
+  const body = {
+    type: 'Uçak', title: 'Almatı (ALA) → Antalya (AYT)', subtitle: 'SCAT · DV801', airline: 'SCAT', date, price: 6500,
+    passenger:'Test Yolcu', lookupSurname:'Yolcu',
+    passengersDetail:[{
+      fullName:'Test Yolcu', documentType:'pasaport', tcOrPassport:'TEST1234',
+      birthDate:'1990-01-01', passportIssueDate:'2022-01-01', passportExpiryDate:'2030-01-01',
+    }],
+  };
+  const scheduled = await call(env.origin,'/api/bookings',{ method:'POST', body:{ ...body, legs:[out] } });
+  assert.equal(scheduled.status, 201, JSON.stringify(scheduled.json));
+  assert.equal(scheduled.json.booking.charterAcceptance,undefined);
+
+  const legs = [out, inbound];
+  const mixed = {
+    ...body, title: 'Almatı (ALA) ↔ Antalya (AYT)', legs, pricingContext: { legs },
+    returnDate: date, isCharter: false, price: 13000,
+  };
+  for (const version of [undefined, 'charter-old']) {
+    const declined = await call(env.origin,'/api/bookings',{ method:'POST', body:{ ...mixed, charterNoticeVersion:version } });
+    assert.equal(declined.status,400);
+    assert.match(declined.json.error || declined.json.message,/charter uçuş koşullarını/i);
+  }
+
+  const confirmed = await call(env.origin,'/api/bookings',{method:'POST',body:{ ...mixed, charterNoticeVersion:CHARTER_NOTICE_VERSION }});
+  assert.equal(confirmed.status, 201, JSON.stringify(confirmed.json));
+  const row = env.db.prepare('SELECT details FROM bookings WHERE id = ?').get(confirmed.json.booking.id);
+  const acceptance = JSON.parse(row.details).charterAcceptance;
+  assert.equal(acceptance.version,CHARTER_NOTICE_VERSION);
+  assert.ok(Number.isSafeInteger(acceptance.acceptedAt));
 });

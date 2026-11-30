@@ -1,3 +1,4 @@
+import { declaresCharter, explicitFlightType } from '../../server/flight-type.mjs';
 import { addCalendarDays, fromCalendarDate, toCalendarDate } from './calendarDates';
 import { AdminMarkupConfig, CurrencyCode } from '../types';
 
@@ -224,21 +225,16 @@ export interface FlightResult {
   packages: FarePackage[];
 }
 
-const CHARTER_CARRIER_CODES = new Set(['XC', 'FH', 'DV', '2S', '4M']);
-const CHARTER_KEYWORD_RE = /\b(charter|blok koltuk|block seat|samo|kompas|fun&sun|funsun|selfie travel|corendon|freebird|sunday airlines|southwind|mavi g[oö]k)\b/i;
-
 export function detectCharterFlight(info: {
-  isCharter?: boolean;
+  flightType?: string;
+  serviceType?: string;
+  isCharter?: boolean | string | number;
   airline?: string;
-  airlineCode?: string;
   providerSource?: string;
-  operator?: string;
   subtitle?: string;
 }): boolean {
-  if (info.isCharter === true) return true;
-  if (info.airlineCode && CHARTER_CARRIER_CODES.has(info.airlineCode.toUpperCase())) return true;
-  const combined = `${info.airline || ''} ${info.providerSource || ''} ${info.operator || ''} ${info.subtitle || ''}`;
-  return CHARTER_KEYWORD_RE.test(combined);
+  const type = explicitFlightType(info);
+  return type ? type === 'charter' : declaresCharter(info);
 }
 
 const CITY_I18N: Record<string, [en: string, ru: string, kk: string]> = {

@@ -37,6 +37,7 @@ import {
   sendMail,
   sendPasswordResetEmail,
 } from './mailer.mjs';
+import { CHARTER_NOTICE_VERSION, declaresCharter, explicitFlightType } from './flight-type.mjs';
 import { trustedProxyIps } from './network.mjs';
 import { createBookingService } from './booking-service.mjs';
 import { readXmlShowcaseStatus, runXmlShowcaseSync } from './xml-showcase.mjs';
@@ -381,12 +382,8 @@ function newDemoBooking(db, body, owner, { isAdminManual = false, computedPricin
         duration: typeof l?.duration === 'string' ? l.duration.trim().slice(0, 24) : undefined,
       })).filter((l) => l.fromCode || l.flightNumber)
     : undefined;
-  const isCharterFlight =
-    type === 'Uçak' &&
-    (Boolean(body.isCharter) ||
-      /\b(charter|blok koltuk|block seat|samo|kompas|fun&sun|funsun|selfie travel|corendon|freebird|scat|sunday airlines|southwind)\b/i.test(
-        `${body.airline || ''} ${body.providerSource || ''} ${body.subtitle || ''}`
-      ));
+  const isCharterFlight = type === 'Uçak' && (computedPricing?.charter ??
+    (explicitFlightType(body) === 'charter' || declaresCharter(body)));
 
   if (isCharterFlight && passengersDetail && passengersDetail.length > 0) {
     for (const p of passengersDetail) {
@@ -439,6 +436,9 @@ function newDemoBooking(db, body, owner, { isAdminManual = false, computedPricin
     baggage: typeof body.baggage === 'string' ? body.baggage.trim().slice(0, 60) : undefined,
     cabin: typeof body.cabin === 'string' ? body.cabin.trim().slice(0, 32) : undefined,
     duration: typeof body.duration === 'string' ? body.duration.trim().slice(0, 24) : undefined,
+    charterAcceptance: isCharterFlight && body.charterNoticeVersion === CHARTER_NOTICE_VERSION
+      ? { version: CHARTER_NOTICE_VERSION, acceptedAt: Date.now() }
+      : undefined,
     autoCheckin: autoCheckin || undefined,
     autoCheckinFeeTRY,
     checkinStatus: autoCheckin ? 'pending' : undefined,
@@ -1063,6 +1063,7 @@ export function createApi({
             {
               id: 'mf-kc918',
               airline: 'Air Astana Charter',
+              flightType: 'charter',
               airlineCode: 'KC',
               flightNumber: 'KC918',
               fromCode: 'IST',
@@ -1184,6 +1185,9 @@ export function createApi({
             });
             return true;
           }
+        }
+        if (!isAdminManual && priceCheck.charter && body.charterNoticeVersion !== CHARTER_NOTICE_VERSION) {
+          fail(400, 'Rezervasyondan önce charter uçuş koşullarını onaylayın.');
         }
         const authoritativeSalePrice = priceCheck.price;
         // B2B Organization Credit Limit — atomic conditional deduction (prevents concurrent race overdraw)

@@ -243,6 +243,7 @@ export interface BookingRecord {
   baggage?: string;
   cabin?: string;
   duration?: string;
+  charterAcceptance?: { version: string; acceptedAt: number };
   autoCheckin?: boolean;
   autoCheckinFeeTRY?: number;
   checkinStatus?: 'pending' | 'completed';

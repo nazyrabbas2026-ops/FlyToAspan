@@ -1,3 +1,5 @@
+import { catalogFlightType, CHARTER_NOTICE_VERSION } from '../../server/flight-type.mjs';
+import { CHARTER_COPY } from '../i18n/charterCopy';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -606,6 +608,16 @@ function describeFare({ flight, pkg }: FlightSelection): string {
   return `${flight.airline} · ${flight.flightNumber} · ${pkg.name}`;
 }
 
+function CharterNotice({ lang, detailed = false }: { lang: LangCode; detailed?: boolean }) {
+  const copy = CHARTER_COPY[lang];
+  return (
+    <div className="flight-charter-notice">
+      <strong>{copy.title}</strong>
+      {detailed ? <ul>{copy.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul> : <p>{copy.summary}</p>}
+    </div>
+  );
+}
+
 export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
   lang = 'TR',
   currency = 'TRY',
@@ -658,6 +670,7 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
   const [showPromoCodeBox, setShowPromoCodeBox] = useState(false);
   const [addonAutoCheckin, setAddonAutoCheckin] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [acceptedCharterKey, setAcceptedCharterKey] = useState<string | null>(null);
   const [seller, setSeller] = useState<Awaited<ReturnType<typeof api.salesInfo>>['seller']>(null);
   const checkoutOpen = Boolean(bookingChoice);
   useEffect(() => {
@@ -720,9 +733,10 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
         const locOperator = localizeOperatorText(mf.operator, lang);
         const blockSeatWord =
           lang === 'EN' ? 'Block Seat' : lang === 'RU' ? 'Блок мест' : lang === 'KK' ? 'Блок орын' : 'Blok Koltuk';
-        const pkgTitle = /blok koltuk|block seat|блок мест|блок орын/i.test(locOperator)
-          ? locOperator
-          : `${locOperator} ${blockSeatWord}`;
+        const isCharter = catalogFlightType(mf) === 'charter';
+        const pkgTitle = isCharter && !/blok koltuk|block seat|блок мест|блок орын/i.test(locOperator)
+          ? `${locOperator} ${blockSeatWord}`
+          : locOperator || mf.airline;
         return {
           id: `manual-${mf.id}`,
           airline: `${mf.airline} (${locOperator})`,
@@ -746,7 +760,7 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
           basePrice: xmlAdjustedPrice,
           netCostTRY: mf.priceTRY,
           providerSource: mf.operator || 'Manuel XML Envanteri',
-          isCharter: true,
+          isCharter,
           packages: [
             {
               id: `man-eco-${mf.id}`,
@@ -881,6 +895,13 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
   const autoCheckinFeeTRY = addonAutoCheckin ? 250 * totalPax : 0;
   const addonsTotalTRY = autoCheckinFeeTRY;
   const bookingTotal = Math.max(250, rawBookingTotal + addonsTotalTRY - discountTRY);
+  const charterKey = JSON.stringify([
+    bookingLegs.map(({ flight, pkg }) => [flight.id, pkg.id]),
+    bookingTotal,
+    priceChangedNotice?.newPrice,
+    currency,
+  ]);
+  const acceptedCharter = acceptedCharterKey === charterKey;
   const bookingTitle = `${localizeCityName(fromAirport.city, lang)} (${fromAirport.code}) ${isRoundTrip ? '↔' : '→'} ${localizeCityName(toAirport.city, lang)} (${toAirport.code})`;
 
   const availableAirlines = useMemo(() => {
@@ -993,6 +1014,7 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
     setBookingError('');
     setPriceChangedNotice(null);
     setAcceptedTerms(false);
+    setAcceptedCharterKey(null);
     setBookingChoice(selection);
     trackAnalyticsEvent('passenger_form', { page: '/ucus-ara', productType: 'Uçak' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1078,6 +1100,10 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
     const submitBooking = async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       if (bookingPending) return;
+      if (isCharterBooking && !acceptedCharter) {
+        setBookingError(CHARTER_COPY[lang].required);
+        return;
+      }
       const fields = new FormData(event.currentTarget);
       const firstName = String(fields.get('firstName_0') || '').trim();
       const lookupSurname = String(fields.get('surname_0') || '').trim();
@@ -1220,7 +1246,7 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
           lookupSurname,
           price: priceChangedNotice ? priceChangedNotice.newPrice : bookingTotal,
           expectedPrice: priceChangedNotice ? priceChangedNotice.newPrice : bookingTotal,
-          enforceExpectedPrice: !priceChangedNotice,
+          enforceExpectedPrice: isCharterBooking || !priceChangedNotice,
           pricingContext: {
             adults: query.adults,
             children: query.children,
@@ -1228,6 +1254,7 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
             cabin: query.cabin,
             couponCode: appliedCoupon || undefined,
             legs: bookingLegs.map((leg) => ({
+              departureDate: leg.flight.departureDate,
               fromCode: leg.flight.fromCode,
               toCode: leg.flight.toCode,
               flightNumber: leg.flight.flightNumber,
@@ -1237,6 +1264,7 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
             })),
           },
           isCharter: isCharterBooking,
+          charterNoticeVersion: isCharterBooking && acceptedCharter ? CHARTER_NOTICE_VERSION : undefined,
           departTime: firstLeg?.flight.departTime,
           arriveTime: firstLeg?.flight.arriveTime,
           flightNumber: firstLeg?.flight.flightNumber,
@@ -1256,6 +1284,7 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
       } catch (error) {
         if (error instanceof ApiError && error.status === 409 && error.data?.code === 'PRICE_CHANGED') {
           const newPrice = Number(error.data.authoritativePrice) || bookingTotal;
+          setAcceptedCharterKey(null);
           setPriceChangedNotice({
             newPrice,
             appliedRule: typeof error.data.appliedRule === 'string' ? error.data.appliedRule : undefined,
@@ -1994,6 +2023,25 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
                               : 'Kullanım koşullarını kabul ediyorum.'}
                       </span>
                     </label>
+                    {isCharterBooking && (
+                      <div className="flight-charter-checkout">
+                        <CharterNotice lang={lang} detailed />
+                        <p className="flight-charter-legs">
+                          {bookingLegs.filter(({ flight }) => detectCharterFlight(flight)).map(({ flight }) =>
+                            `${flight.flightNumber} · ${flight.fromCode} → ${flight.toCode}`
+                          ).join(' / ')}
+                        </p>
+                        <label className="flight-charter-accept">
+                          <input
+                            type="checkbox"
+                            required
+                            checked={acceptedCharter}
+                            onChange={(event) => setAcceptedCharterKey(event.target.checked ? charterKey : null)}
+                          />
+                          <span>{CHARTER_COPY[lang].accept}</span>
+                        </label>
+                      </div>
+                    )}
                     <button type="submit" className="uf-cc-pay-btn" disabled={bookingPending}>
                       <Check size={18} />
                       {bookingPending ? co.saving : priceChangedNotice ? `${formatPrice(priceChangedNotice.newPrice, currency)} · ${ui.completeBtn}` : ui.completeBtn}
@@ -2490,6 +2538,10 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
                           </div>
                         </div>
                       </div>
+
+                      {detectCharterFlight(flight) && (
+                        <CharterNotice lang={lang} detailed={detailId === flight.id} />
+                      )}
 
                       {detailId === flight.id && (
                         <div className="flight-detail-drawer">
