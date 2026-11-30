@@ -2,7 +2,7 @@ KİŞİSEL VERİLERİN KORUNMASI VE İŞLENMESİ HAKKINDA AYDINLATMA METNİ
 
 FlyToAspan by Infinitive Travel
 
-Son Güncelleme Tarihi: [Tarih eklenecek]
+Yürürlük Tarihi: 01.05.2026
 
 1. Veri Sorumlusu
 
@@ -13,10 +13,11 @@ FlyToAspan olarak kullanıcılarımızın ve müşterilerimizin kişisel veriler
 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında veri sorumlusu:
 
 İşletme Unvanı: ИП FAINA TRAVEL
+Vergi No: 600611402575
 Ülke: Kazakistan Cumhuriyeti
-Adres: [Resmî kayıtlı adres]
-E-posta: [Resmî e-posta adresi]
-Telefon: [Resmî telefon numarası]
+Adres: Енбекшиказахский район, Байдибек би, улица Оразбекова, дом 6
+E-posta: info@flytoaspan.com
+Telefon: +77079917383
 
 2. İşlenen Kişisel Veriler
 
@@ -160,9 +161,9 @@ KVKK'nın 11. maddesi kapsamında kişisel veri sahipleri olarak aşağıdaki ha
 Kişisel verilerinizin işlenmesine ilişkin sorularınızı, taleplerinizi ve KVKK kapsamındaki başvurularınızı aşağıdaki iletişim kanalları üzerinden iletebilirsiniz:
 
 Veri Sorumlusu: ИП FAINA TRAVEL
-Adres: [Kazakistan'daki resmî kayıtlı adres]
-E-posta: [Resmî e-posta adresi]
-Telefon: [Resmî telefon numarası]
+Adres: Енбекшиказахский район, Байдибек би, улица Оразбекова, дом 6
+E-posta: info@flytoaspan.com
+Telefon: +77079917383
 
 Başvurularınız, KVKK ve ilgili mevzuatta belirtilen usul ve süreler kapsamında değerlendirilir.
 

@@ -1,6 +1,6 @@
 İPTAL VE İADE POLİTİKASI
 
-Son Güncelleme Tarihi: [Tarih]
+Yürürlük Tarihi: 01.05.2026
 
 1. Genel Bilgilendirme
 
@@ -111,9 +111,10 @@ Müşterinin kanundan doğan hakları saklıdır.
 
 Marka: FlyToAspan by Infinitive Travel
 Hizmet Sağlayıcı: ИП FAINA TRAVEL
+Vergi No: 600611402575
 Kayıt Ülkesi: Kazakistan
-E-posta: [E-posta adresi]
-Telefon: [Telefon numarası]
-Adres: [Resmî kayıtlı adres]
+E-posta: info@flytoaspan.com
+Telefon: +77079917383
+Adres: Енбекшиказахский район, Байдибек би, улица Оразбекова, дом 6
 
 From Aspan To The World.

@@ -693,6 +693,7 @@ export const App: React.FC = () => {
             <LegalPages
               lang={lang}
               activeDoc={legalDoc}
+              preview={!catalogVisible}
               onSelectDoc={(doc) => setPage('legal', doc)}
               onBackHome={() => {
                 setPage('home');

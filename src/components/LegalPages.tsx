@@ -9,13 +9,15 @@ import {
   ArrowLeft,
   Phone,
 } from 'lucide-react';
-import { LegalDrafts } from './LegalDrafts';
-import { PHONE_DISPLAY } from '../i18n/translations';
+import { LegalDocuments } from './LegalDocuments';
+import { COMPANY_COPY } from '../i18n/companyCopy';
+import { GENERAL_EMAIL, PHONE_DISPLAY, PHONE_HREF } from '../i18n/translations';
 import { LangCode, LegalDocKey } from '../types';
 
 interface LegalPagesProps {
   lang?: LangCode;
   activeDoc: LegalDocKey;
+  preview: boolean;
   onSelectDoc: (doc: LegalDocKey) => void;
   onBackHome: () => void;
 }
@@ -28,8 +30,7 @@ const LEGAL_UI: Record<
     title: string;
     tabs: Record<LegalDocKey, string>;
     contactTitle: string;
-    contactSub: string;
-    contactNote: string;
+    taxLabel: string;
   }
 > = {
   TR: {
@@ -44,8 +45,7 @@ const LEGAL_UI: Record<
       cookies: 'Çerez (Cookie) Politikası',
     },
     contactTitle: 'FlyToAspan by Infinitive Travel — Hukuk & Müşteri İlişkileri',
-    contactSub: 'Almatı, Kazakistan & İstanbul, Türkiye · info@flytoaspan.com',
-    contactNote: 'Resmi şirket ve Kazakistan tescil bilgileri teyit edilecektir.',
+    taxLabel: 'Vergi No',
   },
   EN: {
     back: 'Back to Homepage',
@@ -59,8 +59,7 @@ const LEGAL_UI: Record<
       cookies: 'Cookie Policy',
     },
     contactTitle: 'FlyToAspan by Infinitive Travel — Legal & Customer Relations',
-    contactSub: 'Almaty, Kazakhstan & Istanbul, Turkey · info@flytoaspan.com',
-    contactNote: 'Official business and registration details remain to be confirmed.',
+    taxLabel: 'Tax ID',
   },
   RU: {
     back: 'На главную',
@@ -74,8 +73,7 @@ const LEGAL_UI: Record<
       cookies: 'Политика файлов Cookie',
     },
     contactTitle: 'FlyToAspan by Infinitive Travel — Юридический отдел и поддержка',
-    contactSub: 'Алматы, Казахстан и Стамбул, Турция · info@flytoaspan.com',
-    contactNote: 'Официальные регистрационные данные компании обновляются Infinitive Travel.',
+    taxLabel: 'Налоговый номер',
   },
   KK: {
     back: 'Басты бетке оралу',
@@ -89,14 +87,14 @@ const LEGAL_UI: Record<
       cookies: 'Cookie саясаты',
     },
     contactTitle: 'FlyToAspan by Infinitive Travel — Құқық және клиенттермен байланыс',
-    contactSub: 'Алматы, Қазақстан және Ыстамбұл, Түркия · info@flytoaspan.com',
-    contactNote: 'Ресми компания және Қазақстан тіркеу деректері Infinitive Travel арқылы жаңартылады.',
+    taxLabel: 'Салық нөмірі',
   },
 };
 
 export const LegalPages: React.FC<LegalPagesProps> = ({
   lang = 'TR',
   activeDoc,
+  preview,
   onSelectDoc,
   onBackHome,
 }) => {
@@ -142,7 +140,8 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
       <section className="results-workspace">
         <div className="container" style={{ maxWidth: 920 }}>
           <div className="panel-card" style={{ lineHeight: 1.75, fontSize: 14.5 }}>
-            <LegalDrafts activeDoc={activeDoc} lang={lang} />
+            {preview && <p className="service-copy-note" role="note">{COMPANY_COPY[lang].preview}</p>}
+            <LegalDocuments activeDoc={activeDoc} />
 
             <div
               style={{
@@ -163,14 +162,17 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
                 <div>
                   <strong>{lu.contactTitle}</strong>
                   <div style={{ fontSize: 12.5, color: 'var(--aspan-text-muted)' }}>
-                    {lu.contactSub}
+                    <span lang="ru">ИП FAINA TRAVEL</span>
+                    {' · '}{lu.taxLabel} · 600611402575
                   </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--aspan-text-muted)', marginTop: 4 }}>
-                    {lu.contactNote}
+                  <div style={{ fontSize: 12.5, color: 'var(--aspan-text-muted)', marginTop: 4 }}>
+                    <span lang="ru">Енбекшиказахский район, Байдибек би, улица Оразбекова, дом 6</span>
+                    <br />
+                    <a href={`mailto:${GENERAL_EMAIL}`}>{GENERAL_EMAIL}</a>
                   </div>
                 </div>
               </div>
-              <a href="tel:+77079917383" className="btn-gold-nav" style={{ height: 40 }}>
+              <a href={PHONE_HREF} className="btn-gold-nav" style={{ height: 40 }}>
                 <Phone size={15} />
                 {PHONE_DISPLAY}
               </a>

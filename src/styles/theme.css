@@ -7758,19 +7758,19 @@ body {
   line-height: 1.6;
 }
 
-.service-legal-draft {
+.service-legal-document {
   padding: 12px 0;
 }
 
-.service-legal-draft + .service-legal-draft {
+.service-legal-document + .service-legal-document {
   border-top: 1px solid var(--aspan-border);
 }
 
-.service-legal-draft summary {
+.service-legal-document summary {
   cursor: pointer;
 }
 
-.service-legal-draft summary h2 {
+.service-legal-document summary h2 {
   display: inline;
   font-size: clamp(1rem, 2.5vw, 1.35rem);
 }
