@@ -36,6 +36,7 @@ import {
   localizeDurationLabel,
   localizeOperatorText,
 } from '../data/mockData';
+import { hrefForPage } from '../data/routes';
 import { addCalendarDays, toCalendarDate } from '../data/calendarDates';
 import { api, ApiError, apiMessage, type AdminCatalog, type BookingDraft } from '../data/api';
 import { trackAnalyticsEvent } from '../utils/analytics';
@@ -1993,6 +1994,20 @@ export const FlightResultsPage: React.FC<FlightResultsPageProps> = ({
                       </>}
                       <a href="/yasal/kvkk" target="_blank" rel="noopener noreferrer">
                         {{ TR: 'KVKK Aydınlatma Metni', EN: 'Privacy Notice', RU: 'Уведомление о конфиденциальности', KK: 'Құпиялық туралы хабарлама' }[lang]}
+                      </a>
+                      <details className="flight-charter-terms">
+                        <summary>{{ TR: 'Seçtiğiniz biletin kuralları', EN: 'Selected fare rules', RU: 'Правила выбранного тарифа', KK: 'Таңдалған билет ережелері' }[lang]}</summary>
+                        <ul>
+                          {bookingLegs.map(({ flight, pkg }, index) => (
+                            <li key={`${flight.id}-${index}`}>
+                              <strong>{flight.flightNumber} · {flight.fromCode} → {flight.toCode}</strong>
+                              {' · '}{pkg.refundText}{' · '}{pkg.changeText}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                      <a href={hrefForPage('legal', 'flight-sales')} target="_blank" rel="noopener noreferrer">
+                        {{ TR: 'Ön Bilgilendirme, Acente ve Bilet Kuralları', EN: 'Pre-purchase Information, Agency and Fare Rules', RU: 'Информация перед покупкой, правила агентства и тарифа', KK: 'Алдын ала ақпарат, агенттік және билет ережелері' }[lang]}
                       </a>
                       <a href="/yasal/kullanim-kosullari" target="_blank" rel="noopener noreferrer">
                         {{ TR: 'Kullanım koşulları', EN: 'Terms of use', RU: 'Условия использования', KK: 'Пайдалану шарттары' }[lang]}

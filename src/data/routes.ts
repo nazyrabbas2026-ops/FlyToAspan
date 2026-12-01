@@ -24,6 +24,7 @@ const legalDocs: Record<LegalDocKey, string> = {
   refund: 'iptal-ve-iade',
   commercial: 'ticari-iletisim',
   cookies: 'cerezler',
+  'flight-sales': 'ucus-satis-bilgilendirmesi',
 };
 
 const shortLegalAliases: Record<string, LegalDocKey> = {

@@ -5,6 +5,9 @@ import privacyPolicy from '../data/legal/gizlilik-politikasi.txt?raw';
 import refundPolicy from '../data/legal/iptal-iade-politikasi.txt?raw';
 import commercialConsent from '../data/legal/ticari-ileti-onayi.txt?raw';
 import cookies from '../data/legal/cerez-aydinlatma.txt?raw';
+import flightDisclosure from '../data/legal/ucus-on-bilgilendirme.txt?raw';
+import agencyRules from '../data/legal/acente-kurallari.txt?raw';
+import fareRules from '../data/legal/bilet-kurallari.txt?raw';
 import type { LegalDocKey } from '../types';
 
 const documents: Record<LegalDocKey, string[]> = {
@@ -13,6 +16,7 @@ const documents: Record<LegalDocKey, string[]> = {
   refund: [refundPolicy],
   commercial: [commercialConsent],
   cookies: [cookies],
+  'flight-sales': [flightDisclosure, agencyRules, fareRules],
 };
 
 export function LegalDocuments({ activeDoc }: { activeDoc: LegalDocKey }) {

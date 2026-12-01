@@ -19,7 +19,7 @@ export type SearchTab = 'flight' | 'hotel' | 'tour';
 export type TripType = 'oneway' | 'roundtrip' | 'multicity';
 export type LangCode = 'TR' | 'EN' | 'RU' | 'KK';
 export type CurrencyCode = 'TRY' | 'USD' | 'EUR' | 'KZT' | 'RUB';
-export type LegalDocKey = 'terms' | 'kvkk' | 'refund' | 'commercial' | 'cookies';
+export type LegalDocKey = 'terms' | 'kvkk' | 'refund' | 'commercial' | 'cookies' | 'flight-sales';
 
 export interface AdminMarkupConfig {
   domesticAddTRY: number;

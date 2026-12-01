@@ -39,6 +39,7 @@ const LEGAL_UI: Record<
     title: 'Yasal Bilgilendirme, KVKK ve Satış Sözleşmeleri',
     tabs: {
       terms: 'Kullanım Koşulları & Mesafeli Satış',
+      'flight-sales': 'Uçuş Satış Bilgilendirmesi',
       kvkk: 'KVKK & Gizlilik Aydınlatma Metni',
       refund: 'İptal, İade ve Değişiklik Koşulları',
       commercial: 'Ticari Elektronik İleti Onayı',
@@ -53,6 +54,7 @@ const LEGAL_UI: Record<
     title: 'Legal Notice, Privacy (KVKK/GDPR) & Terms',
     tabs: {
       terms: 'Terms of Use & Distance Sales',
+      'flight-sales': 'Flight Purchase Information',
       kvkk: 'Privacy & Data Protection (KVKK / GDPR)',
       refund: 'Cancellation, Refund & Change Policy',
       commercial: 'Commercial Electronic Message Consent',
@@ -67,6 +69,7 @@ const LEGAL_UI: Record<
     title: 'Правовая информация, защита данных и условия',
     tabs: {
       terms: 'Условия использования',
+      'flight-sales': 'Информация о покупке билета',
       kvkk: 'Защита персональных данных (KVKK / GDPR)',
       refund: 'Отмена, возврат и обмен билетов',
       commercial: 'Согласие на рассылку',
@@ -81,6 +84,7 @@ const LEGAL_UI: Record<
     title: 'Құқықтық ақпарат, деректерді қорғау және шарттар',
     tabs: {
       terms: 'Пайдалану шарттары',
+      'flight-sales': 'Әуе билетін сатып алу ақпараты',
       kvkk: 'Дербес деректерді қорғау (KVKK / GDPR)',
       refund: 'Бас тарту, қайтару және өзгерту',
       commercial: 'Хабарлама келісімі',
@@ -101,6 +105,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
   const lu = LEGAL_UI[lang];
   const tabs: Array<{ key: LegalDocKey; title: string; icon: React.ReactNode }> = [
     { key: 'terms', title: lu.tabs.terms, icon: <FileText size={16} /> },
+    { key: 'flight-sales', title: lu.tabs['flight-sales'], icon: <FileText size={16} /> },
     { key: 'kvkk', title: lu.tabs.kvkk, icon: <Lock size={16} /> },
     { key: 'refund', title: lu.tabs.refund, icon: <RotateCcw size={16} /> },
     { key: 'commercial', title: lu.tabs.commercial, icon: <MailCheck size={16} /> },
