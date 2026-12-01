@@ -5217,7 +5217,9 @@ img {
   padding: 0;
   place-items: center;
   overflow: hidden;
+  -webkit-appearance: none;
   appearance: none;
+  touch-action: manipulation;
   border: 0;
   background:
     radial-gradient(ellipse at 50% 52%, #102c46 0%, #091a2c 40%, #040b16 78%);
@@ -5238,6 +5240,7 @@ img {
   background:
     radial-gradient(ellipse at 35% 46%, rgba(42, 124, 183, 0.30), transparent 45%),
     radial-gradient(ellipse at 68% 55%, rgba(34, 99, 141, 0.20), transparent 39%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 56% at 50% 50%, #000 18%, transparent 82%);
   mask-image: radial-gradient(ellipse 75% 56% at 50% 50%, #000 18%, transparent 82%);
   animation: kv-splash-aurora-in 2350ms ease-out both;
 }
@@ -5252,8 +5255,9 @@ img {
 
 .kv-splash-route {
   position: absolute;
-  width: clamp(340px, 72vw, 890px);
-  aspect-ratio: 2.58;
+  --splash-route-width: min(84vw, 760px, 156vh);
+  width: var(--splash-route-width);
+  height: calc(var(--splash-route-width) / 2.58);
   border-radius: 50%;
   transform: rotate(-20deg);
   animation: kv-splash-route-in 1000ms ease-out both;
@@ -5274,7 +5278,8 @@ img {
 }
 
 .kv-splash-route::after {
-  inset: -20px -16px;
+  inset: -12px -9px;
+  -webkit-mask-image: linear-gradient(95deg, transparent 4%, #000 44%, transparent 96%);
   mask-image: linear-gradient(95deg, transparent 4%, #000 44%, transparent 96%);
 }
 
@@ -5317,8 +5322,7 @@ img {
 .kv-splash-brand {
   position: relative;
   display: block;
-  width: clamp(240px, 72vw, 480px);
-  max-width: calc(100vw - 48px);
+  width: min(72vw, 410px, 132vh);
 }
 
 .kv-splash-logo {
@@ -5331,14 +5335,13 @@ img {
 }
 
 .kv-splash-progress {
-  position: absolute;
-  inset: calc(100% + 14px) 0 auto;
+  margin-block-start: 14px;
   display: grid;
   justify-items: center;
   gap: 7px;
   color: #ffe1a1;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: 0.1em;
   font-variant-numeric: tabular-nums;
@@ -5363,21 +5366,29 @@ img {
   animation: kv-splash-track-fill var(--splash-progress-duration) linear both;
 }
 
-@media (min-width: 1024px) {
-  .kv-splash-brand { width: 410px; }
-  .kv-splash-route { width: min(70vw, 760px); }
-}
-
 .kv-splash-skip {
   position: absolute;
-  right: max(20px, env(safe-area-inset-right));
-  bottom: max(22px, env(safe-area-inset-bottom));
+  right: 16px;
+  bottom: 16px;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   padding: 8px 12px;
   border: 1px solid rgba(160, 193, 212, 0.28);
   border-radius: 999px;
   color: #d9e4eb;
   font: inherit;
   font-size: 12px;
+}
+
+@supports (height: 100dvh) {
+  .kv-splash-brand { width: min(72vw, 410px, 132dvh); }
+  .kv-splash-route { --splash-route-width: min(84vw, 760px, 156dvh); }
+}
+
+@media (max-height: 400px) {
+  .kv-splash-overlay { padding-block-end: 34px; }
+  .kv-splash-progress { margin-block-start: 9px; }
+  .kv-splash-skip { padding: 6px 10px; }
 }
 
 @keyframes kv-splash-logo-in {

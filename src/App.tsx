@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroSearch } from './components/HeroSearch';
 import { HomeSections } from './components/HomeSections';
@@ -115,7 +115,7 @@ export const App: React.FC = () => {
     }
   }, [page]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!showOpening) return;
     try {
       sessionStorage.setItem('flytoaspan_splash_seen', '1');
@@ -129,28 +129,32 @@ export const App: React.FC = () => {
     const startedAt = performance.now();
     const progressLabel = openingProgress.current;
     const trackAnimation = openingTrack.current?.getAnimations?.()[0];
-    let frame = 0;
     let lastPercentage = 0;
 
-    const updateProgress = (now: number) => {
+    const progressTimer = window.setInterval(() => {
       const trackTime = trackAnimation?.currentTime;
-      const elapsed = typeof trackTime === 'number' ? trackTime : now - startedAt;
+      const elapsed = Math.max(typeof trackTime === 'number' ? trackTime : 0, performance.now() - startedAt);
       const percentage = Math.min(100, Math.max(lastPercentage, Math.floor((elapsed / progressDuration) * 100)));
       if (progressLabel && percentage !== lastPercentage) {
         progressLabel.textContent = `${percentage}%`;
         lastPercentage = percentage;
       }
-      if (percentage < 100) frame = window.requestAnimationFrame(updateProgress);
-    };
-    if (progressLabel) frame = window.requestAnimationFrame(updateProgress);
+      if (percentage === 100) window.clearInterval(progressTimer);
+    }, 32);
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') dismiss();
     };
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      if (event.matches) dismiss();
+    };
+    motionPreference.addEventListener?.('change', onMotionChange);
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      motionPreference.removeEventListener?.('change', onMotionChange);
       window.clearTimeout(timeout);
-      window.cancelAnimationFrame(frame);
+      window.clearInterval(progressTimer);
       window.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = previousOverflow;
     };
@@ -416,6 +420,8 @@ export const App: React.FC = () => {
             <img
               className="kv-splash-logo"
               src="/images/logo-dark.png"
+              width={719}
+              height={181}
               alt=""
               fetchPriority="high"
             />
