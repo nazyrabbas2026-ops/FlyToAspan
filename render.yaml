@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: flytoaspan-staging
+    runtime: docker
+    plan: free
+    branch: codex/flytoaspan-render-staging
+    healthCheckPath: /api/health
+    envVars:
+      - key: FLYTOASPAN_STAGING_DEMO
+        value: "1"
+      - key: FLYTOASPAN_STAGING_PASSWORD
+        generateValue: true
+      - key: FLYTOASPAN_PII_KEY
+        generateValue: true
+      - key: FLYTOASPAN_BACKUP_KEY
+        generateValue: true

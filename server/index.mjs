@@ -1,15 +1,37 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { extname, resolve } from 'node:path';
+import { extname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { createApi, normalizeEmail, checkPassword, resolveSignupPreview } from './api.mjs';
 import { createAccount, openDatabase } from './store.mjs';
 import { requireDistinctProductionKeys } from './crypto.mjs';
 import { startDailyXmlShowcaseScheduler } from './xml-showcase.mjs';
 
 const production = process.env.NODE_ENV === 'production';
+const staging = process.env.FLYTOASPAN_STAGING_DEMO === '1';
+const configuredOrigin = process.env.FLYTOASPAN_ORIGIN || (staging ? process.env.RENDER_EXTERNAL_URL : undefined);
+let stagingAuthorization;
+if (staging) {
+  const renderUrl = process.env.RENDER_EXTERNAL_URL;
+  const allowedOrigin = configuredOrigin === 'https://staging.flytoaspan.com' ||
+    (configuredOrigin === renderUrl && /^https:\/\/flytoaspan-staging(?:-[a-z0-9-]+)?\.onrender\.com$/.test(renderUrl || ''));
+  const password = process.env.FLYTOASPAN_STAGING_PASSWORD;
+  if (!allowedOrigin || !password || password.length < 16) {
+    throw new Error('Deneme ortamı için geçerli staging adresi ve en az 16 karakterlik erişim parolası gerekli.');
+  }
+  stagingAuthorization = createHash('sha256').update('Basic ' + Buffer.from('test:' + password).toString('base64')).digest();
+  process.env.FLYTOASPAN_DB = join(tmpdir(), 'flytoaspan-render-demo.sqlite');
+  delete process.env.RESEND_API_KEY;
+  delete process.env.FLYTOASPAN_ADMIN_EMAIL;
+  delete process.env.FLYTOASPAN_DEV_ANALYST_EMAIL;
+  process.env.FLYTOASPAN_SELLER_NAME = 'FlyToAspan Demo';
+  process.env.FLYTOASPAN_SELLER_ADDRESS = 'Deneme ortamı, İstanbul';
+  process.env.FLYTOASPAN_SELLER_EMAIL = 'demo@example.test';
+  process.env.FLYTOASPAN_SELLER_PHONE = '+900000000000';
+}
 if (production) {
-  const configuredOrigin = process.env.FLYTOASPAN_ORIGIN;
   const origin = configuredOrigin ? new URL(configuredOrigin) : null;
   if (origin?.protocol !== 'https:' || configuredOrigin !== origin.origin) {
     throw new Error('Canlı ortamda FLYTOASPAN_ORIGIN tam HTTPS kökeni olmalıdır.');
@@ -17,11 +39,11 @@ if (production) {
   requireDistinctProductionKeys();
 }
 
-const signupPreview = resolveSignupPreview();
+const signupPreview = staging ? false : resolveSignupPreview();
 const buildDirectory = resolve(process.env.FLYTOASPAN_DIST || 'dist');
 const db = openDatabase();
-const api = createApi({ db, signupPreview });
-if (!signupPreview) startDailyXmlShowcaseScheduler(db);
+const api = createApi({ db, signupPreview, publicOrigin: configuredOrigin });
+if (!staging && !signupPreview) startDailyXmlShowcaseScheduler(db);
 
 // Optional zero-shell initial Super Admin bootstrap for Docker / Render
 if (process.env.FLYTOASPAN_ADMIN_EMAIL && process.env.FLYTOASPAN_ADMIN_PASSWORD) {
@@ -101,7 +123,7 @@ const pageMetadata = new Map([
   ['/bilet-islemleri', ['Bilet İşlemleri', 'Rezervasyon kodunuzla biletinizi sorgulayın ve işlem seçeneklerini inceleyin.']],
 ]);
 const privateOrSearchRoutes = new Set(['/hesabim', '/yonetim', '/gelistirici', '/ucus-ara', '/otel-ara', '/turlar']);
-const metadataOrigin = process.env.FLYTOASPAN_ORIGIN || 'https://flytoaspan.com';
+const metadataOrigin = configuredOrigin || 'https://flytoaspan.com';
 
 function addPageMetadata(html, path, metadata) {
   const title = metadata[0] + ' | FlyToAspan';
@@ -132,9 +154,24 @@ const mimeTypes = {
 
 const server = createServer({ requestTimeout: 20_000, headersTimeout: 10_000 }, async (req, res) => {
   try {
-    if (await api(req, res)) return;
     const rawPath = new URL(req.url ?? '/', 'http://localhost').pathname;
     const normalizedPath = rawPath.replace(/\/+$/, '') || '/';
+    if (staging) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.setHeader('Cache-Control', 'no-store');
+      if (!(req.method === 'GET' && normalizedPath === '/api/health')) {
+        const received = createHash('sha256').update(req.headers.authorization || '').digest();
+        if (!timingSafeEqual(stagingAuthorization, received)) {
+          res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="FlyToAspan Deneme"' }).end();
+          return;
+        }
+        if (/^\/(?:api\/admin|yonetim|gelistirici)(?:\/|$)/i.test(normalizedPath)) {
+          res.writeHead(404).end();
+          return;
+        }
+      }
+    }
+    if (await api(req, res)) return;
     if (!['GET', 'HEAD'].includes(req.method)) {
       res.writeHead(405, { Allow: 'GET, HEAD' }).end();
       return;
@@ -162,19 +199,23 @@ const server = createServer({ requestTimeout: 20_000, headersTimeout: 10_000 }, 
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
       'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https://open.er-api.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
-      'Cache-Control': rawPath.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+      'Cache-Control': staging ? 'no-store' : rawPath.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
     };
     if (process.env.NODE_ENV === 'production') {
       headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
     }
     if (isPage && (!isKnownRoute || privateOrSearchRoutes.has(route) || (signupPreview && route === '/kampanyalar'))) {
-      headers['X-Robots-Tag'] = 'noindex';
+      headers['X-Robots-Tag'] = staging ? 'noindex, nofollow' : 'noindex';
     }
     const metadata = isPage && pageMetadata.get(route);
-    if (metadata) {
-      const html = addPageMetadata(await readFile(file, 'utf8'), route, metadata);
+    if (metadata || (staging && isPage)) {
+      let html = await readFile(file, 'utf8');
+      if (metadata) html = addPageMetadata(html, route, metadata);
+      if (staging) {
+        html = html.replace('</body>', '<aside style="position:fixed;bottom:8px;left:8px;z-index:9999;padding:6px 10px;background:#522a0b;color:#fff;border-radius:6px;font:700 12px system-ui;pointer-events:none">TEST ORTAMI · ÖRNEK UÇUŞLAR</aside></body>');
+      }
       headers['Content-Length'] = Buffer.byteLength(html);
-      res.writeHead(200, headers).end(req.method === 'HEAD' ? undefined : html);
+      res.writeHead(isKnownRoute ? 200 : 404, headers).end(req.method === 'HEAD' ? undefined : html);
       return;
     }
     // Serve index.html with genuine HTTP 404 status for unknown routes so browsers, SEO, and clients see 404 + friendly 404 page
