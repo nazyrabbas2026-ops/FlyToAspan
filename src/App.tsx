@@ -28,6 +28,8 @@ import {
   readSiteRoute,
 } from './data/routes';
 import { trackAnalyticsEvent } from './utils/analytics';
+import { COMPANY_COPY } from './i18n/companyCopy';
+import { TRANSLATIONS } from './i18n/translations';
 
 const CharterFlightPreview = lazy(() => import('./components/CharterFlightPreview'));
 const MemberPanel = lazy(() =>
@@ -90,14 +92,28 @@ export const App: React.FC = () => {
   const [legalDoc, updateLegalDoc] = useState(() => readSiteRoute(window.location.pathname).legalDoc);
   const [markup, setMarkup] = useState<AdminMarkupConfig>(DEFAULT_MARKUP);
   const [publicCatalog, setPublicCatalog] = useState<Partial<AdminCatalog>>({});
-  const [authMode, setAuthMode] = useState<'login' | 'register' | null>(null);
+  const [resetToken, setResetToken] = useState(() => window.location.hash.match(/^#parola-sifirla=([a-f0-9]{64})$/)?.[1]);
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot' | 'reset' | null>(resetToken ? 'reset' : null);
+  useEffect(() => {
+    const openRecovery = () => {
+      const token = window.location.hash.match(/^#parola-sifirla=([a-f0-9]{64})$/)?.[1];
+      if (!token) return;
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      setResetToken(token);
+      setAuthMode('reset');
+      setShowOpening(false);
+    };
+    openRecovery();
+    window.addEventListener('hashchange', openRecovery);
+    return () => window.removeEventListener('hashchange', openRecovery);
+  }, []);
   const [activeTab, setActiveTab] = useState<SearchTab>('flight');
   const [initialDate] = useState(() => toCalendarDate(new Date()));
   const isStandaloneAdmin = page === 'admin' || page === 'developer' || isAdminSubdomain;
   const openingProgress = useRef<HTMLSpanElement>(null);
   const openingTrack = useRef<HTMLSpanElement>(null);
   const [showOpening, setShowOpening] = useState(() => {
-    if (isStandaloneAdmin || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    if (resetToken || isStandaloneAdmin || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     try {
       return sessionStorage.getItem('flytoaspan_splash_seen') !== '1';
     } catch {
@@ -241,8 +257,20 @@ export const App: React.FC = () => {
       RU: 'FlyToAspan — Авиабилеты, Отели, Трансферы и Туры',
       KK: 'FlyToAspan — Әуе билеттері, Қонақүйлер, Трансфер және Турлар',
     };
-    document.title = titles[lang] || titles.TR;
-  }, [lang]);
+    const company = COMPANY_COPY[lang];
+    const nav = TRANSLATIONS[lang].nav;
+    const pageTitles: Partial<Record<PageView, string>> = {
+      about: company.about.title,
+      services: company.services.title,
+      campaigns: nav.campaigns,
+      checkin: nav.checkin,
+      help: company.help.title,
+      'booking-ops': company.booking.title,
+      panel: nav.myPanel,
+    };
+    const title = pageTitles[page];
+    document.title = title ? title + ' | FlyToAspan' : titles[lang];
+  }, [lang, page]);
 
   useEffect(() => {
     const followHistory = () => {
@@ -528,6 +556,7 @@ export const App: React.FC = () => {
           <>
             <HeroSearch
               lang={lang}
+              catalogReady={catalogVisible}
               activeTab={activeTab}
               onTabChange={setActiveTab}
               flightQuery={flightQuery}
@@ -735,6 +764,8 @@ export const App: React.FC = () => {
       {!isStandaloneAdmin && (
         <Footer
           lang={lang}
+          page={page}
+          catalogReady={catalogVisible}
           canManage={canManage}
           onNavigate={(p) => {
             setPage(p);
@@ -751,8 +782,9 @@ export const App: React.FC = () => {
         key={authMode ?? 'closed'}
         lang={lang}
         mode={authMode}
-        onClose={() => setAuthMode(null)}
-        onSwitchMode={setAuthMode}
+        resetToken={resetToken}
+        onClose={() => { setResetToken(undefined); setAuthMode(null); }}
+        onSwitchMode={(mode) => { setResetToken(undefined); setAuthMode(mode); }}
         onAuthSuccess={(u) => {
           setBookingView(null);
           setUser(u);

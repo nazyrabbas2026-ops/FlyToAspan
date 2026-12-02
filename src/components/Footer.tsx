@@ -20,6 +20,8 @@ import { getCookieConsent, isAnalyticsAllowed, saveCookieConsent } from '../util
 interface FooterProps {
   lang: LangCode;
   canManage?: boolean;
+  page: PageView;
+  catalogReady: boolean;
   onNavigate: (page: PageView) => void;
   onOpenLegal?: (doc: LegalDocKey) => void;
 }
@@ -47,7 +49,7 @@ const FOOTER_LINKS_I18N: Record<
       'Ticari Elektronik İleti Onayı',
       'Çerez Aydınlatma Metni',
     ],
-    sslNote: 'FlyToAspan by Infinitive Travel — 3D Secure 256-Bit SSL Koruma',
+    sslNote: 'FlyToAspan by Infinitive Travel — HTTPS ile güvenli bağlantı',
   },
   EN: {
     corpLinks: ['About Us', 'Deals & Offers', 'Online Check-In', 'Help & FAQ'],
@@ -63,7 +65,7 @@ const FOOTER_LINKS_I18N: Record<
       'Commercial Electronic Message Consent',
       'Cookie Policy',
     ],
-    sslNote: 'FlyToAspan by Infinitive Travel — 3D Secure 256-Bit SSL Protection',
+    sslNote: 'FlyToAspan by Infinitive Travel — Secure HTTPS connection',
   },
   RU: {
     corpLinks: ['О компании', 'Акции и скидки', 'Онлайн-регистрация', 'Помощь и FAQ'],
@@ -79,7 +81,7 @@ const FOOTER_LINKS_I18N: Record<
       'Согласие на рассылку',
       'Политика файлов Cookie',
     ],
-    sslNote: 'FlyToAspan by Infinitive Travel — Защита 3D Secure 256-Bit SSL',
+    sslNote: 'FlyToAspan by Infinitive Travel — Безопасное HTTPS-соединение',
   },
   KK: {
     corpLinks: ['Біз туралы', 'Науқандар', 'Онлайн тіркелу', 'Көмек және Сұрақтар'],
@@ -95,7 +97,7 @@ const FOOTER_LINKS_I18N: Record<
       'Хабарлама келісімі',
       'Cookie саясаты',
     ],
-    sslNote: 'FlyToAspan by Infinitive Travel — 3D Secure 256-Bit SSL қорғанысы',
+    sslNote: 'FlyToAspan by Infinitive Travel — Қауіпсіз HTTPS байланысы',
   },
 };
 
@@ -118,7 +120,7 @@ const PREFOOTER_I18N: Record<
     waCta: 'WhatsApp Hızlı Destek',
     pillars: [
       ['256-Bit SSL & Güvenli Altyapı', 'Uluslararası güvenlik standartlarında şifreli oturum ve veri koruması'],
-      ['Uluslararası Seyahat Standartları', '500+ tarifeli ve charter havayolu ile şeffaf rezervasyon akışı'],
+      ['Uluslararası Seyahat Standartları', 'Tarifeli ve charter uçuşlar hakkında bilgi'],
       ['Çoklu Döviz & Şeffaf Fiyat', 'TRY ₺, USD $, EUR €, KZT ₸ ve RUB ₽ ile şeffaf, gizli ücretsiz fiyatlar'],
       ['Bilet işlemleri', 'Rezervasyon koduyla uçuş taleplerini takip etme'],
     ],
@@ -132,7 +134,7 @@ const PREFOOTER_I18N: Record<
     waCta: 'WhatsApp Quick Support',
     pillars: [
       ['256-Bit SSL & Secure Platform', 'Encrypted sessions and personal data protection at international standards'],
-      ['Global Travel Standards', 'Transparent booking flow across 500+ scheduled and charter airlines'],
+      ['Global Travel Standards', 'Information about scheduled and charter flights'],
       ['Multi-Currency & Transparent Fares', 'Clear fares in TRY ₺, USD $, EUR €, KZT ₸ and RUB ₽ with no hidden fees'],
       ['Ticket services', 'Track flight requests with your booking code'],
     ],
@@ -160,7 +162,7 @@ const PREFOOTER_I18N: Record<
     waCta: 'WhatsApp жедел қолдау',
     pillars: [
       ['256-Bit SSL және деректер қорғау', 'Халықаралық қауіпсіздік стандарттарына сай шифрланған жүйе'],
-      ['Халықаралық саяхат стандарттары', '500+ тұрақты және чартерлік әуе компаниялары бойынша ашық іздеу'],
+      ['Халықаралық саяхат стандарттары', 'Тұрақты және чартерлік рейстер туралы ақпарат'],
       ['Көп валюта және ашық баға', 'TRY ₺, USD $, EUR €, KZT ₸ және RUB ₽ бойынша жасырын төлемсіз бағалар'],
       ['Билет операциялары', 'Брондау коды арқылы өтінімдерді бақылау'],
     ],
@@ -171,11 +173,12 @@ const PREFOOTER_I18N: Record<
 
 const cookiePreferenceKey = 'flytoaspan_cookie_preference_v1';
 
-export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onOpenLegal }) => {
+export const Footer: React.FC<FooterProps> = ({ lang, page, catalogReady, canManage, onNavigate, onOpenLegal }) => {
   const t = TRANSLATIONS[lang].footer;
   const fl = FOOTER_LINKS_I18N[lang];
   const pf = PREFOOTER_I18N[lang];
   const [showTop, setShowTop] = useState(false);
+  const [searchVisible, setSearchVisible] = useState(page === 'home');
   const [cookieVisible, setCookieVisible] = useState(false);
   const [cookiePreference, setCookiePreference] = useState<'accepted' | 'rejected' | null>(() => getCookieConsent());
   const [analyticsOptIn, setAnalyticsOptIn] = useState<boolean>(() => isAnalyticsAllowed());
@@ -189,6 +192,15 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onO
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    if (page !== 'home') return;
+    const button = document.querySelector('#search-hero .u4-submit-btn');
+    if (!button || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(([entry]) => setSearchVisible(entry.isIntersecting));
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, [page]);
 
   const cookieOpen = preferencesOpen || (cookieVisible && cookiePreference === null);
   const chooseCookies = (preference: 'accepted' | 'rejected', allowAnalytics = preference === 'accepted') => {
@@ -456,7 +468,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onO
               </span>
             </div>
 
-            <div className="uff-badges-group" style={{ flexWrap: 'wrap' }}>
+            {catalogReady && <div className="uff-badges-group" style={{ flexWrap: 'wrap' }}>
               {[
                 { name: 'VISA', accent: undefined },
                 { name: 'Mastercard', accent: undefined },
@@ -476,7 +488,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onO
                   {card.name}
                 </span>
               ))}
-            </div>
+            </div>}
           </div>
 
           <div className="uff-bottom">
@@ -506,7 +518,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, canManage, onNavigate, onO
       </footer>
 
       {/* Floating contact controls */}
-      <div className="floating-stack">
+      <div className="floating-stack" data-search-visible={page === 'home' && searchVisible}>
         <a href={PHONE_HREF} className="float-item" aria-label="Telefonla Ara">
           <span className="float-label">{PHONE_SHORT}</span>
           <span className="float-circle phone">

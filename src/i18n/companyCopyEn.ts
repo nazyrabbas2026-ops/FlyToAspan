@@ -52,6 +52,7 @@ export const EN: CompanyCopy = {
     title: 'Help & Frequently Asked Questions',
     intro: 'Find answers about buying tickets, payments, bookings, cancellations and changes. We are here to help at every stage of your travel planning.',
     faqs: [
+      ['Where can I check my baggage allowance?', 'The allowance depends on the airline, flight and fare. Check the fare conditions before booking or your booking document if you already have a ticket.'],
       ['How do I book with FlyToAspan?', 'Book flights, hotels and tours online, or send a booking request via WhatsApp, phone, email or our other contact channels.'],
       ['Which payment methods can I use?', 'We offer credit or debit card payments through international banking networks, as well as bank transfers. Availability varies by transaction and country.'],
       ['How will I receive my ticket?', 'Your ticket is sent to the email address you supplied once the purchase is completed.'],

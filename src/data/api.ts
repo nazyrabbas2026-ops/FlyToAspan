@@ -144,10 +144,13 @@ export const api = {
   }) => request<{ request: StaffServiceRequest }>('/admin/booking-service/' + encodeURIComponent(id), 'PATCH', update),
   session: (signal?: AbortSignal) => request<{ user: UserProfile | null; signupPreview: boolean }>('/session', 'GET', undefined, signal),
   register: (details: Registration) =>
-    request<{ user: UserProfile | null; pending?: boolean; message?: string }>('/auth/register', 'POST', details),
+    request<{ user: UserProfile | null; pending?: boolean; verificationRequired?: boolean; message?: string }>('/auth/register', 'POST', details),
   login: (email: string, password: string, totpCode?: string) =>
     request<{ user: UserProfile }>('/auth/login', 'POST', totpCode ? { email, password, totpCode } : { email, password }),
   logout: () => request<{ ok: true }>('/auth/logout', 'POST'),
+  requestPasswordReset: (email: string) => request<{ ok: true }>('/auth/password-reset-request', 'POST', { email }),
+  resetPassword: (token: string, password: string) =>
+    request<{ ok: true }>('/auth/password-reset', 'POST', { token, password }),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<{ ok: true; user: UserProfile }>('/auth/change-password', 'POST', { currentPassword, newPassword }),
   setup2fa: (password: string, currentCode: string) =>

@@ -118,7 +118,7 @@ test.describe('3. Arama, Rezervasyon, Sınır Durumları ve Mükerrer Kayıt Kon
     try {
       await page.setViewportSize({ width: 390, height: 844 });
       const member = await page.request.post('/api/auth/register', { headers, data: {
-        email: 'after-sales-ui@example.test', password: 'TravelTest2026!', firstName: 'Deneme', lastName: 'Yolcu',
+        email: `after-sales-ui-${testInfo.project.name}@example.test`, password: 'TravelTest2026!', firstName: 'Deneme', lastName: 'Yolcu',
         phone: '+905310000000', accountType: 'individual',
       } });
       expect(member.status()).toBe(201);

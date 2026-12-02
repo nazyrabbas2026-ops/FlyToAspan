@@ -1,8 +1,8 @@
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve } from 'node:path';
-import { createApi, normalizeEmail, checkPassword } from './api.mjs';
+import { createApi, normalizeEmail, checkPassword, resolveSignupPreview } from './api.mjs';
 import { createAccount, openDatabase } from './store.mjs';
 import { requireDistinctProductionKeys } from './crypto.mjs';
 import { startDailyXmlShowcaseScheduler } from './xml-showcase.mjs';
@@ -17,10 +17,11 @@ if (production) {
   requireDistinctProductionKeys();
 }
 
+const signupPreview = resolveSignupPreview();
 const buildDirectory = resolve(process.env.FLYTOASPAN_DIST || 'dist');
 const db = openDatabase();
-const api = createApi({ db });
-if (process.env.FLYTOASPAN_SIGNUP_PREVIEW !== '1') startDailyXmlShowcaseScheduler(db);
+const api = createApi({ db, signupPreview });
+if (!signupPreview) startDailyXmlShowcaseScheduler(db);
 
 // Optional zero-shell initial Super Admin bootstrap for Docker / Render
 if (process.env.FLYTOASPAN_ADMIN_EMAIL && process.env.FLYTOASPAN_ADMIN_PASSWORD) {
@@ -91,6 +92,30 @@ const KNOWN_SPA_PATHS = new Set([
   '/cerez-politikasi',
 ]);
 
+const pageMetadata = new Map([
+  ['/hakkimizda', ['Hakkımızda', 'FlyToAspan ve Infinitive Travel hakkında bilgi alın.']],
+  ['/hizmetler', ['Seyahat hizmetleri', 'Uçuş, otel ve paket tur hizmetlerimizi inceleyin.']],
+  ['/kampanyalar', ['Kampanyalar', 'FlyToAspan seyahat kampanyalarını inceleyin.']],
+  ['/online-check-in', ['Online Check-In', 'Havayolunuzun check-in sayfasını bulun.']],
+  ['/yardim', ['Yardım ve Sıkça Sorulan Sorular', 'FlyToAspan destek kanallarına ve seyahatle ilgili sıkça sorulan sorulara ulaşın.']],
+  ['/bilet-islemleri', ['Bilet İşlemleri', 'Rezervasyon kodunuzla biletinizi sorgulayın ve işlem seçeneklerini inceleyin.']],
+]);
+const privateOrSearchRoutes = new Set(['/hesabim', '/yonetim', '/gelistirici', '/ucus-ara', '/otel-ara', '/turlar']);
+const metadataOrigin = process.env.FLYTOASPAN_ORIGIN || 'https://flytoaspan.com';
+
+function addPageMetadata(html, path, metadata) {
+  const title = metadata[0] + ' | FlyToAspan';
+  const description = metadata[1];
+  const canonical = new URL(path, metadataOrigin).href;
+  return html
+    .replace(/<title>[^<]*<\/title>/, '<title>' + title + '</title>')
+    .replace(/(<meta\s+name="description"\s+content=")[^"]*/i, (_, start) => start + description)
+    .replace(/(<link\s+rel="canonical"\s+href=")[^"]*/i, (_, start) => start + canonical)
+    .replace(/(<meta\s+(?:property="og:title"|name="twitter:title")\s+content=")[^"]*/gi, (_, start) => start + title)
+    .replace(/(<meta\s+(?:property="og:description"|name="twitter:description")\s+content=")[^"]*/gi, (_, start) => start + description)
+    .replace(/(<meta\s+property="og:url"\s+content=")[^"]*/i, (_, start) => start + canonical);
+}
+
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -121,7 +146,8 @@ const server = createServer({ requestTimeout: 20_000, headersTimeout: 10_000 }, 
       res.writeHead(404).end();
       return;
     }
-    const isKnownRoute = isAsset || KNOWN_SPA_PATHS.has(normalizedPath.toLowerCase());
+    const route = normalizedPath.toLowerCase();
+    const isKnownRoute = isAsset || KNOWN_SPA_PATHS.has(route);
     const file = resolve(buildDirectory, isAsset ? '.' + rawPath : 'index.html');
     const info = await stat(file);
     if (!info.isFile()) {
@@ -140,6 +166,16 @@ const server = createServer({ requestTimeout: 20_000, headersTimeout: 10_000 }, 
     };
     if (process.env.NODE_ENV === 'production') {
       headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
+    }
+    if (isPage && (!isKnownRoute || privateOrSearchRoutes.has(route) || (signupPreview && route === '/kampanyalar'))) {
+      headers['X-Robots-Tag'] = 'noindex';
+    }
+    const metadata = isPage && pageMetadata.get(route);
+    if (metadata) {
+      const html = addPageMetadata(await readFile(file, 'utf8'), route, metadata);
+      headers['Content-Length'] = Buffer.byteLength(html);
+      res.writeHead(200, headers).end(req.method === 'HEAD' ? undefined : html);
+      return;
     }
     // Serve index.html with genuine HTTP 404 status for unknown routes so browsers, SEO, and clients see 404 + friendly 404 page
     res.writeHead(isKnownRoute ? 200 : 404, headers);

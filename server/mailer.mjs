@@ -160,16 +160,16 @@ export function sendCorporateApprovedEmail({ to, firstName, companyName, passwor
   });
 }
 
-export function sendPasswordResetEmail({ to }) {
-  return sendMail({
+export function passwordResetMail({ to, link }) {
+  return {
     to,
     subject: 'FlyToAspan Parola Sıfırlama Talebi',
     html: wrapBrandedEmail(
       'Parola Sıfırlama Talebi',
-      `<p>Hesabınız için bir parola sıfırlama talebi alındı.</p>
-       <p>Bu işlemi siz yapmadıysanız bu e-postayı dikkate almayabilirsiniz. Yardım için 7/24 destek hattımıza ulaşabilirsiniz.</p>`
+      `<p>Yeni şifrenizi belirlemek için <a href="${escapeHtml(link)}">şifrenizi sıfırlayın</a>. Bağlantı 30 dakika geçerlidir.</p>
+       <p>Bu işlemi siz yapmadıysanız bu e-postayı dikkate almayabilirsiniz.</p>`
     ),
-  });
+  };
 }
 
 function buildBoardingPassEmailHtml({

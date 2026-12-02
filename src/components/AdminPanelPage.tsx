@@ -4603,15 +4603,15 @@ export const AdminPanelPage: React.FC<AdminPanelPageProps> = ({
                     <div className="adm-banner adm-banner-ok" style={{ marginBottom: 16 }}>
                       <CheckCircle2 size={17} style={{ flexShrink: 0, marginTop: 2 }} />
                       <div style={{ fontSize: 12.5 }}>
-                        <strong>Günlük Otomasyon Aktif (Her 24 Saatte Bir):</strong>{' '}
+                        <strong>{xmlShowcaseStatus?.autoEnabled ? 'Günlük Otomasyon (24 Saat)' : 'Sağlayıcı Kataloğu'}:</strong>{' '}
                         {xmlShowcaseStatus ? (
                           <>
                             Son kontrol: <strong>{formatTrDateTime(xmlShowcaseStatus.lastSyncAt)}</strong> ·
-                            Sonraki otomatik kontrol: <strong>{formatTrDateTime(xmlShowcaseStatus.nextSyncAt)}</strong> ·
+                            {xmlShowcaseStatus.autoEnabled && <>Sonraki otomatik kontrol: <strong>{formatTrDateTime(xmlShowcaseStatus.nextSyncAt)}</strong> · </>}
                             Kaynak: <strong>{xmlShowcaseStatus.mode === 'live-xml' ? 'Canlı XML Beslemesi' : 'XML Otomasyon Havuzu (Canlı XML akışı bekleniyor)'}</strong>
                           </>
                         ) : (
-                          'Günlük otomatik XML taraması sunucu üzerinde aktiftir.'
+                          'Katalog için henüz bir XML kontrolü yapılmadı.'
                         )}
                       </div>
                     </div>

@@ -2,7 +2,8 @@ import { CHARTER_NOTICE_VERSION } from './flight-type.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import test from 'node:test';
-import { createApi } from './api.mjs';
+import { createApi, resolveSignupPreview } from './api.mjs';
+import { runXmlShowcaseSync } from './xml-showcase.mjs';
 import { createAccount, openDatabase, recoverPanelMfa } from './store.mjs';
 import { computeTotpCode } from './crypto.mjs';
 import { trustedProxyIps } from './network.mjs';
@@ -40,6 +41,34 @@ async function call(origin, path, { method = 'GET', body, cookie, originHeader =
   const json = await res.json();
   return { status: res.status, json, cookie: setCookie, rawCookieHeader: res.headers.get('set-cookie') ?? '' };
 }
+
+test('New members verify email once before password-only login', async (t) => {
+  const publicOrigin = 'https://flytoaspan.example';
+  let mail;
+  const env = await startTestServer({
+    publicOrigin,
+    requireMemberEmailVerification: true,
+    sendSecurityMail: async (message) => { mail = message; return { sent: true }; },
+  });
+  t.after(() => env.close());
+  const credentials = { email: 'verified@example.com', password: 'StrongPassword2026!' };
+  const post = (path, body) => call(env.origin, path, { method: 'POST', body, originHeader: publicOrigin });
+  const registration = await post('/api/auth/register', {
+    ...credentials, firstName: 'Aylin', lastName: 'Karahan', phone: '+905314606175',
+  });
+  assert.equal(registration.status, 201);
+  assert.equal(registration.cookie, null);
+  assert.equal(mail.to, credentials.email);
+  const link = new URL(mail.html.match(/href="([^"]+)"/)[1]);
+  assert.equal(link.origin, publicOrigin);
+  const path = link.pathname + link.search;
+  assert.equal((await fetch(env.origin + path)).status, 200);
+  assert.equal((await post('/api/auth/login', credentials)).status, 403);
+  const confirm = () => fetch(env.origin + path, { method: 'POST', headers: { Origin: publicOrigin } });
+  assert.equal((await confirm()).status, 200);
+  assert.equal((await confirm()).status, 400);
+  assert.equal((await post('/api/auth/login', credentials)).status, 200);
+});
 
 test('FlyToAspan API & Security Suite', async (t) => {
   const env = await startTestServer();
@@ -184,7 +213,7 @@ test('FlyToAspan API & Security Suite', async (t) => {
     assert.equal(cancelOther.status, 404);
   });
 
-  await t.test('Admin RBAC, pricing update, password reset & audit log', async () => {
+  await t.test('Admin RBAC, pricing update & audit log', async () => {
     // Member forbidden from admin endpoints
     const memberAdminTry = await call(env.origin, '/api/admin/bookings', { cookie: memberACookie });
     assert.equal(memberAdminTry.status, 403);
@@ -213,16 +242,9 @@ test('FlyToAspan API & Security Suite', async (t) => {
     });
     assert.equal(pricingRes.status, 200);
 
-    const pwdReset = await call(env.origin, '/api/auth/password-reset-request', {
-      method: 'POST',
-      body: { email: 'aylin@example.com' },
-    });
-    assert.equal(pwdReset.status, 200);
-
     const auditRes = await call(env.origin, '/api/admin/audit', { cookie: adminCookie });
     assert.equal(auditRes.status, 200);
     assert.ok(auditRes.json.logs.some((l) => l.action === 'admin:pricing_update'));
-    assert.ok(auditRes.json.logs.some((l) => l.action === 'auth:password_reset_request'));
 
     // Admin manual FX override & reset
     const fxOverride = await call(env.origin, '/api/admin/fx', {
@@ -1516,4 +1538,77 @@ test('Catalog flight types require a recorded charter approval for the affected 
   const acceptance = JSON.parse(row.details).charterAcceptance;
   assert.equal(acceptance.version,CHARTER_NOTICE_VERSION);
   assert.ok(Number.isSafeInteger(acceptance.acceptedAt));
+});
+
+test('Production rejects opening the demo checkout and preview keeps prepared catalog private', async (t) => {
+  assert.equal(resolveSignupPreview({ NODE_ENV: 'production' }), true);
+  assert.equal(resolveSignupPreview({ NODE_ENV: 'production', FLYTOASPAN_SIGNUP_PREVIEW: '1' }), true);
+  assert.throws(() => resolveSignupPreview({ NODE_ENV: 'production', FLYTOASPAN_SIGNUP_PREVIEW: '0' }), /demo rezervasyon/i);
+  assert.equal(resolveSignupPreview({ NODE_ENV: 'test' }), false);
+
+  const env = await startTestServer({ signupPreview: true });
+  t.after(() => env.close());
+  const record = JSON.stringify({ revision: 5, items: [{ id: 'prepared-hotel' }] });
+  env.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run('catalog:hotels', record);
+  const { json: session } = await call(env.origin, '/api/session');
+  assert.equal(session.signupPreview, true);
+  assert.deepEqual((await call(env.origin, '/api/catalog')).json.catalog, {});
+  assert.equal((await call(env.origin, '/api/bookings', { method: 'POST', body: {} })).status, 403);
+
+  const originalFetch = globalThis.fetch;
+  const providerCatalog = [{ name: 'Test XML', active: true, mode: 'Aktif', xmlFeedUrl: 'https://provider.example.test/feed' }];
+  env.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run('catalog:providers', JSON.stringify({ items: providerCatalog }));
+  globalThis.fetch = async () => new Response('<hotel><name>Foreign Hotel</name><city>Antalya</city><price>900</price><currency>USD</currency></hotel>');
+  try {
+    const rejected = await runXmlShowcaseSync(env.db, { allowDemoFallback: false });
+    assert.equal(rejected.applied, false);
+    assert.equal(env.db.prepare("SELECT value FROM settings WHERE key = 'catalog:hotels'").get().value, record);
+    globalThis.fetch = async () => new Response('<hotel><name>Test Hotel</name><city>Antalya</city><price>1800,50</price><currency>TRY</currency></hotel>');
+    const imported = await runXmlShowcaseSync(env.db, { allowDemoFallback: false });
+    assert.equal(imported.applied, true);
+    assert.equal(imported.status.autoEnabled, false);
+    assert.deepEqual(imported.hotels.map(({ name, price }) => [name, price]), [['Test Hotel', 1801]]);
+    assert.equal(env.db.prepare("SELECT value FROM settings WHERE key = 'catalog:tours'").get(), undefined);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.deepEqual((await call(env.origin, '/api/catalog')).json.catalog, {});
+});
+
+test('Member password reset expires, is single-use and revokes old sessions', async (t) => {
+  const publicOrigin = 'https://flytoaspan.example';
+  const messages = [];
+  const env = await startTestServer({
+    publicOrigin,
+    passwordRecoveryAvailable: true,
+    sendSecurityMail: async (message) => { messages.push(message); return { sent: true }; },
+  });
+  t.after(() => env.close());
+  const email = 'recovery@example.test';
+  const password = 'StrongPassword2026!';
+  const post = (path, body) => call(env.origin, path, { method: 'POST', body, originHeader: publicOrigin });
+  const registration = await post('/api/auth/register', { email, password, firstName: 'Deneme', lastName: 'Yolcu', phone: '+905310000000' });
+  assert.equal(registration.status, 201);
+  const unknown = await post('/api/auth/password-reset-request', { email: 'missing@example.test' });
+  assert.deepEqual(unknown.json, { ok: true });
+  assert.equal(messages.length, 0);
+
+  assert.deepEqual((await post('/api/auth/password-reset-request', { email })).json, unknown.json);
+  const getToken = () => new URL(messages.at(-1).html.match(/href="([^"]*#parola-sifirla=[^"]+)"/)[1]).hash.split('=')[1];
+  const expired = getToken();
+  env.db.prepare('UPDATE users SET password_reset_until = 0 WHERE email = ?').run(email);
+  assert.equal((await post('/api/auth/password-reset', { token: expired, password })).status, 400);
+
+  await post('/api/auth/password-reset-request', { email });
+  const token = getToken();
+  const newPassword = 'NewPassword2026!';
+  const [first, second] = await Promise.all([
+    post('/api/auth/password-reset', { token, password: newPassword }),
+    post('/api/auth/password-reset', { token, password: newPassword }),
+  ]);
+  assert.deepEqual([first.status, second.status].sort(), [200, 400]);
+  const previous = await call(env.origin, '/api/session', { cookie: registration.cookie });
+  assert.equal(previous.json.user, null);
+  assert.equal((await post('/api/auth/login', { email, password })).status, 401);
+  assert.equal((await post('/api/auth/login', { email, password: newPassword })).status, 200);
 });

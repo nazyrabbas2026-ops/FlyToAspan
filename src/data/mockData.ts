@@ -810,7 +810,7 @@ export const FAQ_ITEMS = [
 export const CHECKIN_AIRLINES: AirlineCheckIn[] = [
   { code: 'TK', name: 'Turkish Airlines', country: 'TR', popular: true, url: 'https://www.turkishairlines.com/tr-int/ucak-bileti/rezervasyonu-yonet/', color: '#C8102E' },
   { code: 'PC', name: 'Pegasus Airlines', country: 'TR', popular: true, url: 'https://www.flypgs.com/online-check-in', color: '#F59E0B' },
-  { code: 'VF', name: 'AJet', country: 'TR', popular: true, url: 'https://ajet.com/tr', color: '#0284C7' },
+  { code: 'VF', name: 'AJet', country: 'TR', popular: true, url: 'https://ajet.com/tr/checkin', color: '#0284C7' },
   { code: 'XQ', name: 'SunExpress', country: 'TR', popular: true, url: 'https://www.sunexpress.com/tr-tr/check-in/', color: '#EA580C' },
   { code: 'KC', name: 'Air Astana', country: 'INTL', popular: true, url: 'https://airastana.com/global-en', color: '#B8860B' },
   { code: 'FS', name: 'FlyArystan', country: 'INTL', popular: true, url: 'https://flyarystan.com/en', color: '#DC2626' },

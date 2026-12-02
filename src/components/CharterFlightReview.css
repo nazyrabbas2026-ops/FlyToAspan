@@ -90,7 +90,7 @@ body:has(.charter-review[open]) { overflow: hidden; }
 .charter-review .fp-time span { white-space: nowrap; }
 .charter-review .fp-leg { grid-column: 2 / 4; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 7px 9px; border-radius: 7px; background: var(--sky); }
 .charter-review .fp-leg strong { font-size: 13px; font-weight: 600; }
-.charter-review .fp-flight-number { color: var(--teal); font-size: 11px; font-weight: 600; }
+.charter-review .fp-flight-number { color: #006e79; font-size: 11px; font-weight: 600; }
 .charter-review .fp-carrier-sub { flex-basis: 100%; }
 .charter-review .fp-bags { display: grid; align-content: center; gap: 13px; padding: 13px 12px; border-left: 1px solid var(--line); background: var(--cloud); }
 .charter-review .fp-bag { display: grid; grid-template-columns: 34px minmax(0,1fr); align-items: center; gap: 0 7px; }

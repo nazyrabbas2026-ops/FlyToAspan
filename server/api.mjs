@@ -35,7 +35,7 @@ import {
   sendBookingConfirmationEmail,
   sendCorporateApprovedEmail,
   sendMail,
-  sendPasswordResetEmail,
+  passwordResetMail,
 } from './mailer.mjs';
 import { CHARTER_NOTICE_VERSION, declaresCharter, explicitFlightType } from './flight-type.mjs';
 import { trustedProxyIps } from './network.mjs';
@@ -522,11 +522,23 @@ function validateCatalogItems(section, items) {
   });
 }
 
+export function resolveSignupPreview(env = process.env) {
+  if (env.NODE_ENV === 'production') {
+    if (env.FLYTOASPAN_SIGNUP_PREVIEW === '0') {
+      throw new Error('Satış şu anda açılamaz. Bu sürüm demo rezervasyon oluşturuyor ve bağlı ödeme/biletleme akışı yok.');
+    }
+    return true;
+  }
+  return env.FLYTOASPAN_SIGNUP_PREVIEW === '1';
+}
+
 export function createApi({
   db = openDatabase(),
   publicOrigin = process.env.FLYTOASPAN_ORIGIN,
-  signupPreview = process.env.FLYTOASPAN_SIGNUP_PREVIEW === '1',
+  signupPreview = resolveSignupPreview(),
   requirePanelMfa = process.env.NODE_ENV === 'production',
+  requireMemberEmailVerification = process.env.NODE_ENV === 'production' && Boolean(process.env.RESEND_API_KEY?.trim()),
+  passwordRecoveryAvailable = Boolean(process.env.RESEND_API_KEY?.trim()),
   trustedProxy = process.env.FLYTOASPAN_TRUSTED_PROXY_IPS,
   sendServiceMail,
   sendSecurityMail = sendMail,
@@ -886,6 +898,28 @@ export function createApi({
         send(res, 200, { ok: true, status: 'healthy', timestamp: new Date().toISOString() });
       } else if (method === 'GET' && path === '/api/session') {
         send(res, 200, { user: user ? enrichAccountProfile(user) : null, signupPreview });
+      } else if (['GET', 'POST'].includes(method) && path === '/api/auth/verify-email') {
+        throttle(`verify-email:${ip}`, 30);
+        const code = url.searchParams.get('token') ?? '';
+        const hash = /^[a-f0-9]{64}$/.test(code) ? digest(code) : '';
+        const now = Date.now();
+        const valid = hash && db.prepare(`
+          SELECT 1 FROM users WHERE email_verification_hash = ? AND email_verification_until > ? AND status = 'active'
+        `).get(hash, now);
+        const confirmed = method === 'POST' && valid && db.prepare(`
+          UPDATE users SET email_verification_hash = NULL, email_verification_until = NULL
+          WHERE email_verification_hash = ? AND email_verification_until > ? AND status = 'active'
+        `).run(hash, now).changes;
+        const showForm = method === 'GET' && valid;
+        const content = confirmed ? '<p>E-posta adresiniz doğrulandı. Şifrenizle giriş yapabilirsiniz.</p>'
+          : showForm ? '<form method="post"><button type="submit">E-posta adresimi doğrula</button></form>'
+            : '<p>Bağlantı geçersiz veya süresi dolmuş. Yeni bağlantı için aynı bilgilerle tekrar kayıt olun.</p>';
+        res.writeHead(confirmed || showForm ? 200 : 400, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Referrer-Policy': 'no-referrer',
+          'Content-Security-Policy': "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+        }).end(`<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FlyToAspan | E-posta doğrulama</title><main><h1>FlyToAspan</h1>${content}<p><a href="/">Ana sayfaya dön</a></p></main></html>`);
       } else if (method === 'POST' && path === '/api/auth/register') {
         throttle(`register:${ip}`, 10);
         const body = await readJson(req);
@@ -903,8 +937,15 @@ export function createApi({
         const taxId = typeof body.taxId === 'string' && body.taxId.trim()
           ? body.taxId.trim().slice(0, 40)
           : undefined;
+        const email = normalizeEmail(body.email);
+        const verificationCode = !isCorpPending && requireMemberEmailVerification ? randomBytes(32).toString('hex') : null;
+        const verificationHash = verificationCode ? digest(verificationCode) : null;
+        const verificationUntil = verificationCode ? Date.now() + 24 * 60 * 60_000 : null;
+        if (verificationCode && !origin) fail(503, 'E-posta doğrulaması şu anda kullanılamıyor.');
         const account = await createAccount(db, {
-          email: normalizeEmail(body.email),
+          email,
+          emailVerificationHash: verificationHash,
+          emailVerificationUntil: verificationUntil,
           password,
           status: isCorpPending ? 'pending' : 'active',
           firstName: text(body.firstName, 60),
@@ -916,8 +957,17 @@ export function createApi({
           taxId: isCorpPending ? taxId : undefined,
           requestedModules: isCorpPending && requestedModules.length ? requestedModules : undefined,
         });
-        if (!account) fail(409, 'Bu e-posta adresiyle bir hesap zaten var.');
-        recordAnalyticsEvent(db, {
+        if (!account) {
+          const existing = verificationCode && db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+          if (!existing?.email_verification_hash || existing.status !== 'active' || !await verifyPassword(existing, password)
+            || !db.prepare(`
+              UPDATE users SET email_verification_hash = ?, email_verification_until = ?
+              WHERE id = ? AND email_verification_hash = ? AND password_hash = ? AND status = 'active'
+            `).run(verificationHash, verificationUntil, existing.id, existing.email_verification_hash, existing.password_hash).changes) {
+            fail(409, 'Bu e-posta adresiyle bir hesap zaten var.');
+          }
+        }
+        if (account) recordAnalyticsEvent(db, {
           eventType: 'user_register',
           page: '/auth/register',
           metadata: { accountId: account.id, method: 'email_registration' },
@@ -928,6 +978,18 @@ export function createApi({
             pending: true,
             user: null,
             message: 'Kurumsal başvurunuz alındı! Yöneticimiz onaylayıp giriş şifrenizi belirledikten sonra hesabınız aktif edilecektir.',
+          });
+        } else if (verificationCode) {
+          const link = new URL('/api/auth/verify-email', origin);
+          link.searchParams.set('token', verificationCode);
+          const delivery = await sendSecurityMail({
+            to: email,
+            subject: 'FlyToAspan e-posta adresinizi doğrulayın',
+            html: `<p>Üyeliğinizi tamamlamak için <a href="${link.href}">e-posta adresinizi doğrulayın</a>.</p><p>Bağlantı 24 saat geçerlidir.</p>`,
+          });
+          if (!delivery?.sent) fail(503, 'Doğrulama e-postası gönderilemedi. Aynı bilgilerle tekrar deneyin.');
+          send(res, account ? 201 : 200, {
+            pending: true, verificationRequired: true, user: null,
           });
         } else {
           send(res, 201, { user: authenticate(res, token, account) });
@@ -948,6 +1010,9 @@ export function createApi({
         if (!await verifyPassword(account, password)) {
           recordAnalyticsEvent(db, { eventType: 'auth_failure', page: '/auth/login', metadata: { reason: 'invalid_credentials' } });
           fail(401, 'E-posta veya parola hatalı.');
+        }
+        if (account.email_verification_hash) {
+          fail(403, 'Giriş yapmadan önce e-posta adresinizi doğrulayın. Yeni bağlantı için aynı bilgilerle tekrar kayıt olun.');
         }
         if (account.totp_enabled && account.totp_secret) {
           const totpCode = typeof body.totpCode === 'string' ? body.totpCode.trim() : '';
@@ -1051,12 +1116,38 @@ export function createApi({
         throttle(`pwd-reset:${ip}`, 6);
         const body = await readJson(req);
         const email = normalizeEmail(body.email);
-        writeAuditLog(db, { actorEmail: email, action: 'auth:password_reset_request', target: email, ip });
-        void sendPasswordResetEmail({ to: email });
-        send(res, 200, {
-          ok: true,
-          message: 'E-posta adresiniz sistemde kayıtlıysa parola sıfırlama bağlantısı gönderilecektir.',
-        });
+        if (!origin || !passwordRecoveryAvailable) fail(503, 'Şifre sıfırlama şu anda kullanılamıyor. Destek ekibine ulaşın.');
+        throttle('pwd-reset-account:' + digest(email), 3);
+        const account = db.prepare('SELECT * FROM users WHERE email = ? AND status = ?').get(email, 'active');
+        if (account && !canAccessPanel(account) && !account.organization_id && !account.email_verification_hash) {
+          writeAuditLog(db, { actorEmail: email, action: 'auth:password_reset_request', target: email, ip });
+          const code = randomBytes(32).toString('hex');
+          const hash = digest(code);
+          db.prepare('UPDATE users SET password_reset_hash = ?, password_reset_until = ? WHERE id = ?')
+            .run(hash, Date.now() + 30 * 60_000, account.id);
+          const link = new URL('/#parola-sifirla=' + code, origin);
+          // A generic response avoids revealing whether a membership exists.
+          void Promise.resolve().then(() => sendSecurityMail(passwordResetMail({ to: email, link: link.href })))
+            .then((delivery) => {
+              if (!delivery?.sent) writeAuditLog(db, { actorEmail: email, action: 'auth:password_reset_delivery_failed', target: email, ip });
+            }).catch(() => console.error('Şifre sıfırlama bildirimi kaydedilemedi.'));
+        }
+        send(res, 200, { ok: true });
+      } else if (method === 'POST' && path === '/api/auth/password-reset') {
+        throttle('pwd-reset-confirm:' + ip, 12);
+        const body = await readJson(req);
+        const code = typeof body.token === 'string' ? body.token : '';
+        if (!/^[a-f0-9]{64}$/.test(code)) fail(400, 'Bağlantı geçersiz veya süresi dolmuş.');
+        const hash = digest(code);
+        const account = db.prepare('SELECT * FROM users WHERE password_reset_hash = ? AND password_reset_until > ? AND status = ?')
+          .get(hash, Date.now(), 'active');
+        if (!account || canAccessPanel(account) || account.organization_id || account.email_verification_hash) {
+          fail(400, 'Bağlantı geçersiz veya süresi dolmuş.');
+        }
+        const updated = await setAccountPassword(db, account.id, checkPassword(body.password), { hash, account });
+        if (!updated) fail(400, 'Bağlantı geçersiz veya süresi dolmuş.');
+        writeAuditLog(db, { actorEmail: account.email, action: 'auth:password_reset_completed', target: account.email, ip });
+        send(res, 200, { ok: true });
       } else if (method === 'GET' && path === '/api/pricing') {
         send(res, 200, { markup: readMarkup() });
       } else if (method === 'GET' && path === '/api/catalog') {
@@ -2370,7 +2461,7 @@ export function createApi({
         });
       } else if (method === 'GET' && path === '/api/admin/xml-showcase/status') {
         let status = readXmlShowcaseStatus(db);
-        if (!status) {
+        if (!status && !signupPreview) {
           const synced = await runXmlShowcaseSync(db, { trigger: 'initial-boot', fetchLive: false });
           status = synced.status;
         }
@@ -2380,8 +2471,12 @@ export function createApi({
         const tours = toursRow ? JSON.parse(toursRow.value).items : [];
         send(res, 200, { status, hotels, tours });
       } else if (method === 'POST' && path === '/api/admin/xml-showcase/sync') {
-        if (signupPreview) fail(403, 'Katalog yayını henüz açılmadı.');
-        const result = await runXmlShowcaseSync(db, { trigger: 'manual-admin', fetchLive: process.env.NODE_ENV !== 'test' });
+        const result = await runXmlShowcaseSync(db, {
+          trigger: 'manual-admin',
+          fetchLive: process.env.NODE_ENV !== 'test',
+          allowDemoFallback: !signupPreview,
+        });
+        if (signupPreview && !result.applied) fail(422, 'Geçerli sağlayıcı verisi içeri alınamadı. Kayıtlı katalog korundu.');
         writeAuditLog(db, { actorEmail: user.email, action: 'admin:xml_showcase_sync', target: `hotels:${result.hotels.length},tours:${result.tours.length}`, ip });
         send(res, 200, result);
       } else if (method === 'GET' && path === '/api/admin/audit') {

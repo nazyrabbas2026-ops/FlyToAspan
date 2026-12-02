@@ -5,9 +5,10 @@ import { api, ApiError, apiMessage } from '../data/api';
 
 interface AuthModalsProps {
   lang?: LangCode;
-  mode: 'login' | 'register' | null;
+  mode: 'login' | 'register' | 'forgot' | 'reset' | null;
+  resetToken?: string;
   onClose: () => void;
-  onSwitchMode: (mode: 'login' | 'register') => void;
+  onSwitchMode: (mode: 'login' | 'register' | 'forgot') => void;
   onAuthSuccess: (user: UserProfile) => void;
 }
 
@@ -39,6 +40,8 @@ const AUTH_I18N: Record<
     corpRegBtn: string;
     corpRegInfo: string;
     pendingDoneTitle: string;
+    verifyEmailTitle: string;
+    verifyEmailMessage: string;
     pendingDoneClose: string;
     haveAccount: string;
   }
@@ -57,7 +60,7 @@ const AUTH_I18N: Record<
     noAccount: 'Henüz hesabınız yok mu?',
     registerLink: 'Kayıt Ol',
     corpRegTitle: 'Kurumsal / Ekip Başvurusu',
-    regTitle: 'Üye Ol · 2.500 Mil Kazan',
+    regTitle: 'Üye Ol',
     companyPh: 'Şirket / Firma Ünvanı *',
     firstNamePh: 'Adı *',
     lastNamePh: 'Soyadı *',
@@ -69,6 +72,8 @@ const AUTH_I18N: Record<
     corpRegBtn: 'Kurumsal Başvuru Gönder',
     corpRegInfo: 'Şifre belirlemenize gerek yoktur. Başvurunuz FlyToAspan yönetici paneline düşecek; onay sonrası yetkileriniz ve giriş şifreniz tanımlanıp size iletilecektir.',
     pendingDoneTitle: 'Kurumsal Başvurunuz Alındı!',
+    verifyEmailTitle: 'E-postanı kontrol et',
+    verifyEmailMessage: 'Adresini doğrulamak için gönderdiğimiz bağlantıyı aç. Ardından şifrenle giriş yapabilirsin.',
     pendingDoneClose: 'Tamam, Kapat',
     haveAccount: 'Zaten üye misiniz?',
   },
@@ -86,7 +91,7 @@ const AUTH_I18N: Record<
     noAccount: 'Don’t have an account yet?',
     registerLink: 'Sign Up',
     corpRegTitle: 'Corporate / Team Application',
-    regTitle: 'Sign Up · Earn 2,500 Miles',
+    regTitle: 'Sign Up',
     companyPh: 'Company / Legal Entity Name *',
     firstNamePh: 'First Name *',
     lastNamePh: 'Last Name *',
@@ -98,6 +103,8 @@ const AUTH_I18N: Record<
     corpRegBtn: 'Submit Corporate Application',
     corpRegInfo: 'No password needed now. Your application will be reviewed in the FlyToAspan Admin panel; once approved, your permissions and login password will be set and shared with you.',
     pendingDoneTitle: 'Corporate Application Received!',
+    verifyEmailTitle: 'Check your email',
+    verifyEmailMessage: 'Open the link we sent to verify your address. Then you can sign in with your password.',
     pendingDoneClose: 'Done, Close',
     haveAccount: 'Already a member?',
   },
@@ -115,7 +122,7 @@ const AUTH_I18N: Record<
     noAccount: 'Ещё нет аккаунта?',
     registerLink: 'Регистрация',
     corpRegTitle: 'Корпоративная заявка / Команда',
-    regTitle: 'Регистрация · +2 500 миль',
+    regTitle: 'Регистрация',
     companyPh: 'Название компании / организации *',
     firstNamePh: 'Имя *',
     lastNamePh: 'Фамилия *',
@@ -127,6 +134,8 @@ const AUTH_I18N: Record<
     corpRegBtn: 'Отправить корпоративную заявку',
     corpRegInfo: 'Пароль сейчас не требуется. Заявка поступит администратору FlyToAspan; после одобрения вам назначат права и пароль для входа.',
     pendingDoneTitle: 'Заявка успешно отправлена!',
+    verifyEmailTitle: 'Проверьте почту',
+    verifyEmailMessage: 'Откройте ссылку из письма, чтобы подтвердить адрес. После этого вы сможете войти с паролем.',
     pendingDoneClose: 'Закрыть',
     haveAccount: 'Уже зарегистрированы?',
   },
@@ -144,7 +153,7 @@ const AUTH_I18N: Record<
     noAccount: 'Әлі тіркелмедіңіз бе?',
     registerLink: 'Тіркелу',
     corpRegTitle: 'Корпоративтік өтінім / Команда',
-    regTitle: 'Тіркелу · 2 500 миль сыйлық',
+    regTitle: 'Тіркелу',
     companyPh: 'Компания / Мекеме атауы *',
     firstNamePh: 'Аты *',
     lastNamePh: 'Тегі *',
@@ -156,6 +165,8 @@ const AUTH_I18N: Record<
     corpRegBtn: 'Корпоративтік өтінім жіберу',
     corpRegInfo: 'Қазір құпиясөз енгізу қажет емес. Өтініміңіз FlyToAspan әкімшісіне түседі; расталған соң рұқсаттар мен кіру құпиясөзі беріледі.',
     pendingDoneTitle: 'Корпоративтік өтінім қабылданды!',
+    verifyEmailTitle: 'Поштаңызды тексеріңіз',
+    verifyEmailMessage: 'Мекенжайыңызды растау үшін хаттағы сілтемені ашыңыз. Содан кейін құпиясөзбен кіре аласыз.',
     pendingDoneClose: 'Жабу',
     haveAccount: 'Аккаунтыңыз бар ма?',
   },
@@ -165,10 +176,18 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
   lang = 'TR',
   mode,
   onClose,
+  resetToken,
   onSwitchMode,
   onAuthSuccess,
 }) => {
   const ui = AUTH_I18N[lang];
+  const recovery = {
+    TR: { forgot: 'Şifremi unuttum', reset: 'Yeni şifre belirle', send: 'Bağlantı gönder', save: 'Şifreyi kaydet', unavailable: 'Yardım için info@flytoaspan.com adresine yazın.', requested: 'Kayıtlı ve uygun bir hesap varsa sıfırlama bağlantısı gönderilir.', saved: 'Şifren güncellendi. Yeni şifrenle giriş yapabilirsin.' },
+    EN: { forgot: 'Forgot password?', reset: 'Set a new password', send: 'Send reset link', save: 'Save password', unavailable: 'For help, contact info@flytoaspan.com.', requested: 'A reset link will be sent if the account is eligible.', saved: 'Your password has changed. You can sign in now.' },
+    RU: { forgot: 'Забыли пароль?', reset: 'Установить новый пароль', send: 'Отправить ссылку', save: 'Сохранить пароль', unavailable: 'Помощь: info@flytoaspan.com.', requested: 'Если сброс доступен для аккаунта, мы отправим ссылку.', saved: 'Пароль изменён. Теперь можно войти.' },
+    KK: { forgot: 'Құпиясөзді ұмыттыңыз ба?', reset: 'Жаңа құпиясөз орнату', send: 'Сілтеме жіберу', save: 'Құпиясөзді сақтау', unavailable: 'Көмек алу үшін info@flytoaspan.com мекенжайына жазыңыз.', requested: 'Қалпына келтіру қолжетімді болса, сілтеме жіберіледі.', saved: 'Құпиясөз жаңартылды. Енді жүйеге кіре аласыз.' },
+  }[lang];
+  const isRecovery = mode === 'forgot' || mode === 'reset';
   const [accountType, setAccountType] = useState<'individual' | 'corporate'>('individual');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -281,7 +300,14 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
     setPending(true);
     setError('');
     try {
-      if (mode === 'login') {
+      if (mode === 'forgot') {
+        await api.requestPasswordReset(email);
+        setPendingSuccess(recovery.requested);
+      } else if (mode === 'reset' && resetToken) {
+        await api.resetPassword(resetToken, password);
+        setPassword('');
+        setPendingSuccess(recovery.saved);
+      } else if (mode === 'login') {
         const { user } = await api.login(email, password, needs2fa ? totpCode : undefined);
         onAuthSuccess(user);
         setPassword('');
@@ -302,7 +328,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
           accountType,
         });
         if (res.pending || !res.user) {
-          setPendingSuccess(res.message || ui.corpRegInfo);
+          setPendingSuccess(res.verificationRequired ? ui.verifyEmailMessage : res.message || ui.corpRegInfo);
           setPassword('');
         } else {
           onAuthSuccess(res.user);
@@ -347,8 +373,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
           </button>
         </div>
 
-        {/* Account Type Switcher: Bireysel vs Kurumsal Portal */}
-        <div className="uf-cabin-toggle" style={{ marginTop: 0, marginBottom: 16 }}>
+        {!isRecovery && <div className="uf-cabin-toggle" style={{ marginTop: 0, marginBottom: 16 }}>
           <button
             type="button"
             className={`uf-cabin-btn ${accountType === 'individual' ? 'active' : ''}`}
@@ -364,7 +389,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
             <Briefcase size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
             {ui.corporateTab}
           </button>
-        </div>
+        </div>}
 
         {error && <p className="form-action-error" role="alert">{error}</p>}
         {pendingSuccess ? (
@@ -385,9 +410,9 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
               <CheckCircle2 size={28} />
             </div>
             <h2 style={{ margin: '0 0 10px', fontSize: 20, fontWeight: 800, color: 'var(--aspan-text)' }}>
-              {ui.pendingDoneTitle}
+              {mode === 'reset' ? recovery.reset : mode === 'forgot' || accountType === 'individual' ? ui.verifyEmailTitle : ui.pendingDoneTitle}
             </h2>
-            <p style={{ margin: '0 0 18px', fontSize: 13.5, lineHeight: 1.55, color: 'var(--aspan-text-muted)' }}>
+            <p role="status" style={{ margin: '0 0 18px', fontSize: 13.5, lineHeight: 1.55, color: 'var(--aspan-text-muted)' }}>
               {pendingSuccess}
             </p>
             <button
@@ -396,12 +421,31 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
               style={{ height: 44, width: '100%' }}
               onClick={() => {
                 setPendingSuccess('');
-                onClose();
+                if (mode === 'reset') onSwitchMode('login');
+                else onClose();
               }}
             >
-              {ui.pendingDoneClose}
+              {mode === 'reset' ? ui.loginTitle : ui.pendingDoneClose}
             </button>
           </div>
+        ) : isRecovery ? (
+          <form onSubmit={handleSubmit}>
+            <h2>{mode === 'reset' ? recovery.reset : recovery.forgot}</h2>
+            {mode === 'reset' ? (
+              <label>{ui.passwordLbl}
+                <input className="modal-input" type="password" autoComplete="new-password" required minLength={12}
+                  value={password} onChange={(event) => setPassword(event.target.value)} />
+              </label>
+            ) : (
+              <label>{ui.emailLbl}
+                <input className="modal-input" type="email" autoComplete="email" required
+                  value={email} onChange={(event) => setEmail(event.target.value)} />
+              </label>
+            )}
+            <p>{recovery.unavailable}</p>
+            <button type="submit" className="uf-pop-done" disabled={pending}>{mode === 'reset' ? recovery.save : recovery.send}</button>
+            <button type="button" className="auth-recovery-button" disabled={pending} onClick={() => onSwitchMode('login')}>{ui.loginTitle}</button>
+          </form>
         ) : mode === 'login' ? (
           <>
             <form onSubmit={handleSubmit}>
@@ -475,6 +519,11 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
               </div>
             </form>
 
+            {accountType === 'individual' && (
+              <button type="button" className="auth-recovery-button" disabled={pending} onClick={() => onSwitchMode('forgot')}>
+                {recovery.forgot}
+              </button>
+            )}
             <div style={{ textAlign: 'center', marginTop: 14, fontSize: 13 }}>
               {ui.noAccount}{' '}
               <button

@@ -947,7 +947,7 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
       </div>
 
       {/* 6. WHY CHOOSE US */}
-      <section className="why-section">
+      {catalogReady && <section className="why-section">
         <div className="container">
           <div className="section-head-row">
             <div>
@@ -1027,7 +1027,7 @@ export const HomeSections: React.FC<HomeSectionsProps> = ({
             </div>
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* 7. POPULAR DESTINATIONS (With Animated Curved Flight Trajectories & Radar Network) */}
       <section className="dest-section">

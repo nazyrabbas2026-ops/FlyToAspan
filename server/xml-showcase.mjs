@@ -51,7 +51,15 @@ function extractTag(block, tag) {
   return m ? m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').trim() : '';
 }
 
-function parseXmlOffers(xmlText, providerName) {
+function readOfferPrice(block, requireTryCurrency) {
+  const amount = extractTag(block, 'price') || extractTag(block, 'amount');
+  if (!requireTryCurrency) return Number(amount.replace(/[^\d.]/g, ''));
+  const currency = extractTag(block, 'currency') || extractTag(block, 'currencyCode');
+  if (currency.toUpperCase() !== 'TRY' || !/^\d+(?:[.,]\d{1,2})?$/.test(amount)) return 0;
+  return Number(amount.replace(',', '.'));
+}
+
+function parseXmlOffers(xmlText, providerName, requireTryCurrency) {
   const hotels = [];
   const tours = [];
 
@@ -61,7 +69,7 @@ function parseXmlOffers(xmlText, providerName) {
     const name = extractTag(block, 'name') || extractTag(block, 'title');
     const city = extractTag(block, 'city') || extractTag(block, 'region') || extractTag(block, 'destination');
     const country = extractTag(block, 'country') || city || 'Diğer';
-    const rawPrice = Number((extractTag(block, 'price') || extractTag(block, 'amount')).replace(/[^\d.]/g, ''));
+    const rawPrice = readOfferPrice(block, requireTryCurrency);
     if (name && city && Number.isFinite(rawPrice) && rawPrice > 0) {
       hotels.push({
         id: `xml-live-h-${i}-${name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12)}`,
@@ -84,7 +92,7 @@ function parseXmlOffers(xmlText, providerName) {
     const title = extractTag(block, 'title') || extractTag(block, 'name');
     const country = extractTag(block, 'country') || extractTag(block, 'destination') || 'Diğer';
     const city = extractTag(block, 'city') || country;
-    const rawPrice = Number((extractTag(block, 'price') || extractTag(block, 'amount')).replace(/[^\d.]/g, ''));
+    const rawPrice = readOfferPrice(block, requireTryCurrency);
     if (title && Number.isFinite(rawPrice) && rawPrice > 0) {
       tours.push({
         id: `xml-live-t-${i}-${title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12)}`,
@@ -107,7 +115,7 @@ function parseXmlOffers(xmlText, providerName) {
 function isSafeHttpsUrl(rawUrl) {
   try {
     const u = new URL(rawUrl);
-    if (u.protocol !== 'https:') return false;
+    if (u.protocol !== 'https:' || u.username || u.password) return false;
     const h = u.hostname.toLowerCase();
     if (h === 'localhost' || h.endsWith('.local') || /^127\.|^10\.|^192\.168\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\.|^\[?::1\]?/.test(h)) {
       return false;
@@ -161,7 +169,7 @@ export function readXmlShowcaseStatus(db) {
   }
 }
 
-export async function runXmlShowcaseSync(db, { trigger = 'auto-daily', fetchLive = true } = {}) {
+export async function runXmlShowcaseSync(db, { trigger = 'auto-daily', fetchLive = true, allowDemoFallback = true } = {}) {
   const now = Date.now();
   const providerRow = db.prepare("SELECT value FROM settings WHERE key = 'catalog:providers'").get();
   let providers = [];
@@ -185,21 +193,19 @@ export async function runXmlShowcaseSync(db, { trigger = 'auto-daily', fetchLive
     for (const p of xmlProviders.slice(0, 6)) {
       const targetUrl = isSafeHttpsUrl(p.xmlFeedUrl) ? p.xmlFeedUrl : p.apiUrl;
       try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 3500);
         const res = await fetch(targetUrl, {
           headers: p.apiKey ? { Authorization: `Bearer ${p.apiKey}`, Accept: 'application/xml, text/xml' } : { Accept: 'application/xml, text/xml' },
-          signal: ctrl.signal,
+          signal: AbortSignal.timeout(3500),
+          redirect: 'error',
         });
-        clearTimeout(timer);
         if (res.ok) {
           const bodyText = await res.text();
-          const parsed = parseXmlOffers(bodyText, p.name);
+          const parsed = parseXmlOffers(bodyText, p.name, !allowDemoFallback);
           liveHotels.push(...parsed.hotels);
           liveTours.push(...parsed.tours);
           providerLogs.push({
             provider: p.name,
-            ok: true,
+            ok: allowDemoFallback || Boolean(parsed.hotels.length || parsed.tours.length),
             hotelsFound: parsed.hotels.length,
             toursFound: parsed.tours.length,
           });
@@ -215,8 +221,8 @@ export async function runXmlShowcaseSync(db, { trigger = 'auto-daily', fetchLive
   const usedLiveHotels = liveHotels.length >= 5;
   const usedLiveTours = liveTours.length >= 4;
 
-  const hotelPool = usedLiveHotels ? liveHotels : [...liveHotels, ...XML_HOTEL_OFFER_POOL];
-  const tourPool = usedLiveTours ? liveTours : [...liveTours, ...XML_TOUR_OFFER_POOL];
+  const hotelPool = usedLiveHotels || !allowDemoFallback ? liveHotels : [...liveHotels, ...XML_HOTEL_OFFER_POOL];
+  const tourPool = usedLiveTours || !allowDemoFallback ? liveTours : [...liveTours, ...XML_TOUR_OFFER_POOL];
 
   // Select 5 cheapest hotels (1 per country) & 4 cheapest package tours (4 distinct countries)
   const selectedHotels = selectCheapestOnePerCountry(hotelPool, 5).map((h) => ({
@@ -247,7 +253,8 @@ export async function runXmlShowcaseSync(db, { trigger = 'auto-daily', fetchLive
     active: true,
   }));
 
-  // Persist to catalog:hotels and catalog:tours in SQLite
+  const canReplace = allowDemoFallback || (providerLogs.length > 0 && providerLogs.length === xmlProviders.length && providerLogs.every((entry) => entry.ok));
+  const applied = canReplace && Boolean(selectedHotels.length || selectedTours.length);
   const saveCatalogSection = (sectionKey, items) => {
     const key = `catalog:${sectionKey}`;
     const existing = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
@@ -259,17 +266,14 @@ export async function runXmlShowcaseSync(db, { trigger = 'auto-daily', fetchLive
     `).run(key, payload);
   };
 
-  saveCatalogSection('hotels', selectedHotels);
-  saveCatalogSection('tours', selectedTours);
-
   const status = {
     lastSyncAt: new Date(now).toISOString(),
     nextSyncAt: new Date(now + ONE_DAY_MS).toISOString(),
     lastSyncMs: now,
     trigger,
-    autoEnabled: true,
+    autoEnabled: allowDemoFallback,
     intervalHours: 24,
-    mode: usedLiveHotels || usedLiveTours ? 'live-xml' : 'xml-ready-pool',
+    mode: !allowDemoFallback || usedLiveHotels || usedLiveTours ? 'live-xml' : 'xml-ready-pool',
     hotelsCount: selectedHotels.length,
     toursCount: selectedTours.length,
     hotelCountries: selectedHotels.map((h) => h.country),
@@ -277,12 +281,22 @@ export async function runXmlShowcaseSync(db, { trigger = 'auto-daily', fetchLive
     providerLogs,
   };
 
-  db.prepare(`
-    INSERT INTO settings (key, value) VALUES ('xml_showcase_sync', ?)
-    ON CONFLICT(key) DO UPDATE SET value = excluded.value
-  `).run(JSON.stringify(status));
+  // Keep the previous preparation intact if a feed is missing, empty or unreachable.
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (canReplace && selectedHotels.length) saveCatalogSection('hotels', selectedHotels);
+    if (canReplace && selectedTours.length) saveCatalogSection('tours', selectedTours);
+    db.prepare(`
+      INSERT INTO settings (key, value) VALUES ('xml_showcase_sync', ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value
+    `).run(JSON.stringify(status));
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 
-  return { status, hotels: selectedHotels, tours: selectedTours };
+  return { status, hotels: selectedHotels, tours: selectedTours, applied };
 }
 
 export function startDailyXmlShowcaseScheduler(db) {

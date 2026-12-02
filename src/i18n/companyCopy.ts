@@ -113,6 +113,7 @@ const TR: CompanyCopy = {
     title: 'Yardım & Sıkça Sorulan Sorular',
     intro: 'FlyToAspan olarak seyahat planlamanızın her aşamasında yanınızdayız. Bilet satın alma, ödeme, rezervasyon, iptal ve değişiklik işlemleriyle ilgili merak ettiğiniz soruların yanıtlarını aşağıda bulabilirsiniz.',
     faqs: [
+      ['Bagaj hakkımı nereden görebilirim?', 'Bagaj hakkı havayoluna, uçuşa ve seçtiğiniz bilet paketine göre değişir. Rezervasyondan önce paket koşullarını, bilet aldıysanız rezervasyon belgenizi kontrol edin.'],
       ['FlyToAspan üzerinden nasıl rezervasyon yapabilirim?', 'Web sitemiz üzerinden online olarak uçak bileti, otel ve tur paketi rezervasyonu oluşturabilirsiniz. Ayrıca WhatsApp, telefon, e-posta ve diğer iletişim kanallarımız aracılığıyla da rezervasyon talebinde bulunabilirsiniz.'],
       ['Hangi ödeme yöntemlerini kullanabilirim?', 'Uluslararası bankacılık sistemleri üzerinden gerçekleştirilen kredi kartı ve banka kartı ödemelerinin yanı sıra havale ve EFT seçeneklerini de kullanabilirsiniz. Kullanılabilir ödeme yöntemleri işlem ve ülkeye göre değişiklik gösterebilir.'],
       ['Biletim bana nasıl ulaştırılır?', 'Satın alma işleminiz tamamlandıktan sonra uçak biletiniz, rezervasyon sırasında bildirdiğiniz e-posta adresine gönderilir.'],

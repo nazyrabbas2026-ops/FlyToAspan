@@ -726,7 +726,7 @@ img {
 
 .status-badge.warn {
   background: rgba(245, 205, 94, 0.24);
-  color: #9a6b0e;
+  color: #805a17;
 }
 
 .status-badge.bad {
@@ -928,6 +928,24 @@ img {
   padding-bottom: 52px;
   overflow-x: clip;
   overflow-y: visible;
+}
+
+.hero-preview-note {
+  margin: 0;
+  color: #254556;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.auth-recovery-button {
+  display: block;
+  margin: 8px auto 0;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: #075a65;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .hero-map-band {
@@ -2092,7 +2110,7 @@ img {
   font-size: 15px;
   font-weight: 800;
   letter-spacing: -0.3px;
-  color: #7c929d;
+  color: #506977;
   white-space: nowrap;
   transition: color 0.2s ease;
 }
@@ -3420,6 +3438,7 @@ img {
 }
 
 .home-faq .faq-big-title span {
+  color: #087580;
   display: inline;
 }
 
@@ -3657,7 +3676,7 @@ img {
   height: 42px;
   padding: 0 16px;
   border-radius: 12px;
-  background: #10b981;
+  background: #047857;
   color: #ffffff;
   font-size: 13px;
   font-weight: 800;
@@ -4207,7 +4226,7 @@ img {
 }
 
 .sort-pill-btn.active {
-  background: var(--aspan-teal);
+  background: #087580;
   color: #ffffff;
 }
 
@@ -5051,6 +5070,41 @@ img {
 
 /* Mobile Phones (<= 640px) */
 @media (max-width: 640px) {
+  .hero-section .hero-map-band {
+    height: 90px;
+    overflow: hidden;
+  }
+  .hero-section .u4-row-route {
+    grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr);
+    gap: 4px;
+    align-items: center;
+  }
+  .u4-row-route .u4-field {
+    padding-inline: 9px;
+  }
+  .u4-row-route .u4-input {
+    font-size: 12px;
+    letter-spacing: -0.25px;
+    text-overflow: ellipsis;
+  }
+  .u4-row-route .u4-swap-btn {
+    width: 34px;
+    height: 34px;
+    transform: none;
+  }
+  .u4-row-route .uf-airport-pop {
+    min-width: min(240px, calc(100vw - 68px));
+    right: auto;
+  }
+  .u4-row-route .u4-field-wrap:last-child .uf-airport-pop {
+    left: auto;
+    right: 0;
+  }
+  body:has(.cookie-toast) .floating-stack,
+  .floating-stack[data-search-visible="true"] {
+    visibility: hidden;
+  }
+
   .u4-card {
     padding: 14px;
     border-radius: 20px;
@@ -5094,8 +5148,8 @@ img {
     max-width: 100%;
     box-sizing: border-box;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
     border-radius: 18px;
   }
   .u4-tab-btn {
@@ -5107,6 +5161,9 @@ img {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .u4-tab-btn svg {
+    display: none;
   }
   .u4-trip-bar,
   .u4-trip-pills {

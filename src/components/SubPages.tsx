@@ -96,6 +96,13 @@ const CAMPAIGNS_PAGE_I18N: Record<
   },
 };
 
+const EMPTY_SEARCH = {
+  TR: { airlines: 'Havayolu bulunamadı. Adı veya IATA kodunu kontrol edin.', help: 'Bu aramayla eşleşen bir soru yok. Başka bir konu arayın veya destek ekibine ulaşın.' },
+  EN: { airlines: 'No airlines found. Check the name or IATA code.', help: 'No matching questions. Try another topic or contact support.' },
+  RU: { airlines: 'Авиакомпания не найдена. Проверьте название или код IATA.', help: 'Вопросы не найдены. Попробуйте другой запрос или обратитесь в поддержку.' },
+  KK: { airlines: 'Әуе компаниясы табылмады. Атауы мен IATA кодын тексеріңіз.', help: 'Сәйкес сұрақ табылмады. Басқа тақырып іздеңіз немесе қолдау қызметіне хабарласыңыз.' },
+};
+
 const SUBPAGES_I18N: Record<
   LangCode,
   {
@@ -408,6 +415,7 @@ export const OnlineCheckInPage: React.FC<{ lang?: LangCode; preview?: boolean }>
               name="airlineSearch"
               className="modal-input"
               style={{ paddingLeft: 44, height: 50, borderRadius: 14 }}
+              aria-label={ui.ciSearchPh}
               placeholder={ui.ciSearchPh}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -466,6 +474,7 @@ export const OnlineCheckInPage: React.FC<{ lang?: LangCode; preview?: boolean }>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 14 }}>
+            {!airlines.length && <p role="status">{EMPTY_SEARCH[lang].airlines}</p>}
             {airlines.map((a) => (
               <a
                 key={a.code}
@@ -483,7 +492,7 @@ export const OnlineCheckInPage: React.FC<{ lang?: LangCode; preview?: boolean }>
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span className="airline-avatar" style={{ background: a.color, width: 40, height: 40 }}>
+                  <span className="airline-avatar" style={{ background: `color-mix(in srgb, ${a.color} 55%, #000)`, width: 40, height: 40 }}>
                     {a.code}
                   </span>
                   <div>
@@ -751,7 +760,7 @@ export const HelpPage: React.FC<{ lang?: LangCode; preview?: boolean }> = ({ lan
             >
               <MessageCircle size={22} color="#10B981" />
               <h4 style={{ margin: '10px 0 4px' }}>{ui.waSupport}</h4>
-              <div style={{ fontWeight: 800, color: '#059669' }}>{PHONE_DISPLAY}</div>
+              <div style={{ fontWeight: 800, color: '#047857' }}>{PHONE_DISPLAY}</div>
             </a>
             {([
               [GENERAL_EMAIL, EMAIL_CONTACT_LABELS[lang].general],
@@ -760,12 +769,13 @@ export const HelpPage: React.FC<{ lang?: LangCode; preview?: boolean }> = ({ lan
               <a key={email} href={`mailto:${email}`} className="filter-card" style={{ position: 'static' }}>
                 <Mail size={22} color="#DDA838" />
                 <h4 style={{ margin: '10px 0 4px' }}>{label}</h4>
-                <div style={{ fontWeight: 800, color: 'var(--aspan-gold-deep)' }}>{email}</div>
+                <div style={{ fontWeight: 800, color: '#805a17' }}>{email}</div>
               </a>
             ))}
           </div>
 
           <div className="filter-card" style={{ position: 'static', padding: '12px 28px' }}>
+            {!items.length && <p role="status">{EMPTY_SEARCH[lang].help}</p>}
             {items.map(({ question, answer, id }) => {
               const isOpen = openIdx === id;
               return (

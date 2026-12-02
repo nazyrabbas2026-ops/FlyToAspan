@@ -11,6 +11,15 @@ Bu doküman, bir uçak bileti / otel / VIP transfer satış platformunu canlı o
 
 ---
 
+## Katalog hazırlığı ve satış kilidi
+
+- Bu sürümde üretim varsayılan olarak ön izleme ile açılır. FLYTOASPAN_SIGNUP_PREVIEW=1 ayarı bunu açıkça belirtir. 0 değeri üretimde başlangıç hatası verir. Ödeme ve biletleme gerçek sağlayıcılara bağlanmadan demo rezervasyonlar müşteriye açılmaz.
+- Şirketin onayladığı test hesabıyla Yönetim panelindeki katalog alanlarını kullanın. Uçuş kayıtlarını sağlayıcı, tarih ve ücret koşulları doğrulandıktan sonra yönetim panelinde hazırlayın. Otel ve tur için manuel XML içeri alma kullanılabilir. Ön izleme sırasında yönetim panelindeki kayıtlar halka açık katalogda gösterilmez ve günlük XML yayını çalışmaz.
+- XML içeri alma desteklenen otel/tur alanlarıyla ve açıkça TRY olarak verilen sayısal fiyatla çalışır. Bağlanacak sağlayıcının bir örnek çıktısını ön yayında doğrulayın. İstek başarısız olursa veya desteklenen veri içermiyorsa kayıtlı katalog korunur. Gerçek sağlayıcının farklı para birimi ya da şeması için o sağlayıcıya uygun eşleme gerekir. Satış fiyatı ve gerçek müsaitliği ayrıca sağlayıcıdan doğrulanır.
+- FLYTOASPAN_SELLER_NAME, FLYTOASPAN_SELLER_ADDRESS, FLYTOASPAN_SELLER_EMAIL ve FLYTOASPAN_SELLER_PHONE ayarlarını onaylı satıcı için birlikte girin. Gösterilen bilgileri /api/sales-info ve test ödeme ekranından doğrulayın.
+- Üretimde Resend anahtarı tanımlandığında yeni bireysel üyelik için doğrulama gerekir. Doğrulanmış MAIL_FROM ve test gelen kutusuyla üyelik doğrulamasını ve şifre sıfırlamayı deneyin. Sıfırlama bağlantısı 30 dakika geçerlidir. Kullanıldığında önceki oturumlar kapanır. Ekip ve yönetim hesapları mevcut yönetici kurtarma yolunu kullanır.
+- Geçişten önce hedef sunucuda şifreli yedeği ayrı bir dosyaya geri yükleyin. Sonra aşağıdaki fiyat, ödeme, bilet ve iade provasını gerçek sağlayıcı ve sanal POS test hesaplarıyla tamamlayın.
+
 ## Uçuş satışından önce operasyon provası
 
 - **Müşteri talepleri.** Bilet İşlemleri ekranında rezervasyon hesabıyla veya rezervasyondaki e-postaya gönderilen kodla iptal, değişiklik ve iade talebi açılır. Talep numarasıyla durum ve varsa tahmini ya da kayda geçirilmiş tutar izlenir. Gidiş, dönüş ve yolcu kapsamı ayrı seçilebilir. Kod teslimi için doğrulanmış gönderen alanı, Resend ayarları ve bir test gelen kutusu gerekir.

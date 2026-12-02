@@ -35,6 +35,7 @@ import {
 
 interface HeroSearchProps {
   lang: LangCode;
+  catalogReady: boolean;
   activeTab: SearchTab;
   onTabChange: (tab: SearchTab) => void;
   flightQuery: FlightSearchQuery;
@@ -84,6 +85,7 @@ const FLIGHT_DEST_IMAGES: Record<string, string> = {
 
 export const HeroSearch: React.FC<HeroSearchProps> = ({
   lang,
+  catalogReady,
   activeTab,
   onTabChange,
   flightQuery,
@@ -93,6 +95,14 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   onSearchTour,
 }) => {
   const t = TRANSLATIONS[lang].hero;
+  const previewLabel = { TR: 'Ön izleme · Satışlar kapalı', EN: 'Preview · Sales closed', RU: 'Предпросмотр · Продажи закрыты', KK: 'Алдын ала қарау · Сатылым жабық' }[lang];
+  const stepLabel = {
+    TR: { less: 'Azalt', more: 'Artır', close: 'Yolcu ve kabin seçimini kapat' },
+    EN: { less: 'Decrease', more: 'Increase', close: 'Close passenger and cabin selection' },
+    RU: { less: 'Уменьшить', more: 'Увеличить', close: 'Закрыть выбор пассажиров и класса' },
+    KK: { less: 'Азайту', more: 'Көбейту', close: 'Жолаушы мен класты таңдауды жабу' },
+  }[lang];
+  const swapLabel = { TR: 'Kalkış ve varış yerlerini değiştir', EN: 'Swap origin and destination', RU: 'Поменять местами вылет и прилёт', KK: 'Ұшу және келу орындарын ауыстыру' }[lang];
   const widgetRef = useRef<HTMLDivElement>(null);
   const today = new Date();
   const todayIso = toCalendarDate(today);
@@ -507,6 +517,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
       <div className="container" ref={widgetRef}>
         <div className="u4-card">
           <div className="u4-left">
+            {!catalogReady && <p className="hero-preview-note">{previewLabel}</p>}
             {/* TOP TABS: Uçak, Otel, Turlar */}
             <div className="u4-tabs-bar" role="tablist">
               <button
@@ -702,6 +713,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                       <input
                         id="flight-from"
                         name="flightFrom"
+                        aria-label={t.from}
                         className="u4-input"
                         value={
                           openPop === 'from'
@@ -729,7 +741,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                     type="button"
                     className="u4-swap-btn"
                     onClick={handleSwapFlight}
-                    aria-label="Swap origin and destination"
+                    aria-label={swapLabel}
                   >
                     <ArrowLeftRight size={17} />
                   </button>
@@ -746,6 +758,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                       <input
                         id="flight-to"
                         name="flightTo"
+                        aria-label={t.to}
                         className="u4-input"
                         value={
                           openPop === 'to'
@@ -860,6 +873,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                           <button
                             type="button"
                             className="uf-cal-nav-btn"
+                            aria-label={stepLabel.close}
                             onClick={() => setOpenPop(null)}
                           >
                             <X size={15} />
@@ -900,6 +914,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                             <button
                               type="button"
                               className="u4-step-btn"
+                              aria-label={`${stepLabel.less} · ${t.adultUnit}`}
                               disabled={flightQuery.adults <= 1}
                               onClick={() => {
                                 const nextAdults = Math.max(1, flightQuery.adults - 1);
@@ -916,6 +931,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                             <button
                               type="button"
                               className="u4-step-btn"
+                              aria-label={`${stepLabel.more} · ${t.adultUnit}`}
                               disabled={flightQuery.adults >= 9}
                               onClick={() =>
                                 onFlightQueryChange({
@@ -938,6 +954,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                             <button
                               type="button"
                               className="u4-step-btn"
+                              aria-label={`${stepLabel.less} · ${t.childUnit}`}
                               disabled={flightQuery.children <= 0}
                               onClick={() =>
                                 onFlightQueryChange({
@@ -952,6 +969,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                             <button
                               type="button"
                               className="u4-step-btn"
+                              aria-label={`${stepLabel.more} · ${t.childUnit}`}
                               disabled={flightQuery.children >= 6}
                               onClick={() =>
                                 onFlightQueryChange({
@@ -974,6 +992,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                             <button
                               type="button"
                               className="u4-step-btn"
+                              aria-label={`${stepLabel.less} · ${t.infants}`}
                               disabled={flightQuery.infants <= 0}
                               onClick={() =>
                                 onFlightQueryChange({
@@ -988,6 +1007,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                             <button
                               type="button"
                               className="u4-step-btn"
+                              aria-label={`${stepLabel.more} · ${t.infants}`}
                               disabled={flightQuery.infants >= flightQuery.adults}
                               onClick={() =>
                                 onFlightQueryChange({
@@ -1025,6 +1045,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                   <input
                     id="hotel-dest"
                     name="hotelDest"
+                    aria-label={t.to}
                     className="u4-input"
                     value={hotelQuery.destination}
                     placeholder={t.cityOrHotel}
@@ -1170,7 +1191,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
             )}
             {/* Trust badges & Submit button */}
             <div className="u4-footer-strip">
-              <div className="u4-trust-list">
+              {catalogReady && <div className="u4-trust-list">
                 <span className="u4-trust-item">
                   <ShieldCheck size={16} />
                   {t.trust3d}
@@ -1183,7 +1204,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                   <Headphones size={15} />
                   {t.trustSupport}
                 </span>
-              </div>
+              </div>}
 
               <button
                 type="button"
@@ -1221,7 +1242,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
             <div className="u4-promo-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <span className="u4-promo-badge">
                 <Tag size={13} />
-                {t.bestPriceBadge}
+                {catalogReady ? t.bestPriceBadge : previewLabel}
               </span>
               <span className="u4-promo-route-chip">
                 {activeTab === 'flight' ? (
@@ -1237,7 +1258,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
             </div>
 
             <div className="u4-promo-bottom">
-              <div className="u4-promo-pills">
+              {catalogReady && <div className="u4-promo-pills">
                 <span className="u4-promo-stat">
                   {activeTab === 'flight' ? (
                     <Plane size={12} />
@@ -1258,17 +1279,17 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                   )}
                   {promoContent.stat2}
                 </span>
-              </div>
+              </div>}
               <h5 className="u4-promo-title">
                 {activeTab === 'flight' && userChangedDest
                   ? `${fromAirport.city} → ${toAirport.city}`
                   : promoContent.title}
               </h5>
-              <p className="u4-promo-sub">
+              {catalogReady && <p className="u4-promo-sub">
                 {activeTab === 'flight' && userChangedDest
                   ? pm.routeSub(toAirport.airport)
                   : promoContent.sub}
-              </p>
+              </p>}
             </div>
           </div>
         </div>

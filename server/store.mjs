@@ -286,6 +286,11 @@ export function openDatabase(filename = process.env.FLYTOASPAN_DB || '.data/flyt
   safeAlter('ALTER TABLE sessions ADD COLUMN mfa_verified INTEGER NOT NULL DEFAULT 0');
   safeAlter('ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0');
   safeAlter('ALTER TABLE users ADD COLUMN password_changed_at INTEGER');
+  safeAlter('ALTER TABLE users ADD COLUMN email_verification_hash TEXT');
+  safeAlter('ALTER TABLE users ADD COLUMN email_verification_until INTEGER');
+  safeAlter('ALTER TABLE users ADD COLUMN password_reset_hash TEXT');
+  safeAlter('ALTER TABLE users ADD COLUMN password_reset_until INTEGER');
+  db.exec('CREATE INDEX IF NOT EXISTS users_password_reset_hash ON users(password_reset_hash) WHERE password_reset_hash IS NOT NULL');
   safeAlter("ALTER TABLE users ADD COLUMN role_label TEXT NOT NULL DEFAULT ''");
   safeAlter('ALTER TABLE bookings ADD COLUMN organization_id TEXT');
   safeAlter('ALTER TABLE bookings ADD COLUMN sold_by_user_id TEXT');
@@ -500,6 +505,8 @@ export async function createAccount(db, {
   status = 'active',
   organizationId = null,
   permissions = [],
+  emailVerificationHash = null,
+  emailVerificationUntil = null,
   ...profile
 }) {
   const salt = randomBytes(16).toString('hex');
@@ -510,12 +517,12 @@ export async function createAccount(db, {
       ? profile.miles
       : (role === 'member' && profile.accountType === 'individual' ? 2500 : 0);
   const result = db.prepare(`
-    INSERT INTO users (id, email, salt, password_hash, role, profile, status, organization_id, permissions, role_label)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO NOTHING
+    INSERT INTO users (id, email, salt, password_hash, role, profile, status, organization_id, permissions, role_label, email_verification_hash, email_verification_until)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO NOTHING
   `).run(
     id, email, salt, hash.toString('hex'), role,
     JSON.stringify({ ...profile, miles: welcomeMiles, createdAt: new Date().toISOString().slice(0, 10) }),
-    status, organizationId, JSON.stringify(permissions), roleLabel || ''
+    status, organizationId, JSON.stringify(permissions), roleLabel || '', emailVerificationHash, emailVerificationUntil
   );
   if (!result.changes) return null;
   return db.prepare('SELECT * FROM users WHERE id = ?').get(id);
@@ -541,14 +548,31 @@ export function recoverPanelMfa(db, email) {
   }
 }
 
-export async function setAccountPassword(db, userId, newPassword) {
+export async function setAccountPassword(db, userId, newPassword, reset) {
   const salt = randomBytes(16).toString('hex');
   const hash = await deriveKey(newPassword, salt, 64, scryptOptions);
-  db.prepare(`
-    UPDATE users SET salt = ?, password_hash = ?, password_changed_at = ?,
-      totp_pending_secret = NULL, totp_pending_until = NULL, totp_pending_session = NULL WHERE id = ?
-  `)
-    .run(salt, hash.toString('hex'), Date.now(), userId);
+  const now = Date.now();
+  const update = `UPDATE users SET salt = ?, password_hash = ?, password_changed_at = ?,
+    password_reset_hash = NULL, password_reset_until = NULL,
+    totp_pending_secret = NULL, totp_pending_until = NULL, totp_pending_session = NULL WHERE id = ?`;
+  const args = [salt, hash.toString('hex'), now, userId];
+  if (!reset) {
+    db.prepare(update).run(...args);
+    return;
+  }
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const updated = db.prepare(update + `
+      AND password_reset_hash = ? AND password_reset_until > ? AND status = 'active'
+      AND role = ? AND permissions = ? AND organization_id IS NULL AND email_verification_hash IS NULL
+    `).run(...args, reset.hash, now, reset.account.role, reset.account.permissions).changes;
+    if (updated) db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+    db.exec('COMMIT');
+    return Boolean(updated);
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 }
 
 export async function verifyPassword(row, password) {
